@@ -1,0 +1,56 @@
+2025-10-24 14:44:39.781 | INFO     | ingestion.pdf_parser:load_pdf:63 - Loaded PDF: SRB.pdf (121 pages)
+2025-10-24 14:44:39.781 | INFO     | ingestion.pdf_parser:extract_pages:183 - Extracting pages 75 to 77 (3 pages)
+2025-10-24 14:44:39.792 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 75: 2527 chars, tables=True
+2025-10-24 14:44:39.797 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 76: 1481 chars, tables=True
+2025-10-24 14:44:39.802 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 77: 2315 chars, tables=True
+2025-10-24 14:44:39.803 | INFO     | ingestion.pdf_parser:extract_pages:200 - Successfully extracted 3 pages
+2025-10-24 14:44:39.803 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': True, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=1.00
+2025-10-24 14:44:39.804 | DEBUG    | __main__:parse_course_table:447 - Page 75: Table detected (confidence=1.00)
+2025-10-24 14:44:39.804 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester I: No courses found
+2025-10-24 14:44:39.805 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester II: No courses found
+2025-10-24 14:44:39.805 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester III: No courses found
+2025-10-24 14:44:39.805 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester IV: No courses found
+2025-10-24 14:44:39.805 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester V: No courses found
+2025-10-24 14:44:39.805 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester VI: No courses found
+2025-10-24 14:44:39.806 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester VII: No courses found
+2025-10-24 14:44:39.806 | DEBUG    | __main__:parse_course_table:469 - Page 75, Semester VIII: No courses found
+2025-10-24 14:44:39.806 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': False, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=0.80
+2025-10-24 14:44:39.806 | DEBUG    | __main__:parse_course_table:447 - Page 76: Table detected (confidence=0.80)
+2025-10-24 14:44:39.806 | WARNING  | __main__:parse_course_table:453 - Page 76: Could not extract program metadata
+2025-10-24 14:44:39.807 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': True, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=1.00
+2025-10-24 14:44:39.807 | DEBUG    | __main__:parse_course_table:447 - Page 77: Table detected (confidence=1.00)
+2025-10-24 14:44:39.807 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester I: No courses found
+2025-10-24 14:44:39.807 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester II: No courses found
+2025-10-24 14:44:39.807 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester III: No courses found
+2025-10-24 14:44:39.808 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester IV: No courses found
+2025-10-24 14:44:39.808 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester V: No courses found
+2025-10-24 14:44:39.808 | DEBUG    | __main__:parse_course_table:469 - Page 77, Semester VI: No courses found
+2025-10-24 14:44:39.809 | DEBUG    | ingestion.pdf_parser:close:223 - PDF document closed
+2025-10-24 14:45:57.878 | INFO     | ingestion.pdf_parser:load_pdf:63 - Loaded PDF: SRB.pdf (121 pages)
+2025-10-24 14:45:57.878 | INFO     | ingestion.pdf_parser:extract_pages:183 - Extracting pages 75 to 77 (3 pages)
+2025-10-24 14:45:57.889 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 75: 2527 chars, tables=True
+2025-10-24 14:45:57.894 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 76: 1481 chars, tables=True
+2025-10-24 14:45:57.899 | DEBUG    | ingestion.pdf_parser:extract_page:114 - Extracted page 77: 2315 chars, tables=True
+2025-10-24 14:45:57.899 | INFO     | ingestion.pdf_parser:extract_pages:200 - Successfully extracted 3 pages
+2025-10-24 14:45:57.900 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': True, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=1.00
+2025-10-24 14:45:57.900 | DEBUG    | __main__:parse_course_table:517 - Page 75: Table detected (confidence=1.00)
+2025-10-24 14:45:57.901 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester I: No courses found
+2025-10-24 14:45:57.901 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester II: No courses found
+2025-10-24 14:45:57.901 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester III: No courses found
+2025-10-24 14:45:57.901 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester IV: No courses found
+2025-10-24 14:45:57.902 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester V: No courses found
+2025-10-24 14:45:57.902 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester VI: No courses found
+2025-10-24 14:45:57.902 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester VII: No courses found
+2025-10-24 14:45:57.902 | DEBUG    | __main__:parse_course_table:539 - Page 75, Semester VIII: No courses found
+2025-10-24 14:45:57.902 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': False, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=0.80
+2025-10-24 14:45:57.902 | DEBUG    | __main__:parse_course_table:517 - Page 76: Table detected (confidence=0.80)
+2025-10-24 14:45:57.903 | WARNING  | __main__:parse_course_table:523 - Page 76: Could not extract program metadata
+2025-10-24 14:45:57.903 | DEBUG    | __main__:detect_table:168 - Table detection: {'program_header': True, 'year_header': True, 'semester_header': True, 'column_headers': True, 'total': True}, confidence=1.00
+2025-10-24 14:45:57.903 | DEBUG    | __main__:parse_course_table:517 - Page 77: Table detected (confidence=1.00)
+2025-10-24 14:45:57.903 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester I: No courses found
+2025-10-24 14:45:57.903 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester II: No courses found
+2025-10-24 14:45:57.904 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester III: No courses found
+2025-10-24 14:45:57.904 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester IV: No courses found
+2025-10-24 14:45:57.904 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester V: No courses found
+2025-10-24 14:45:57.904 | DEBUG    | __main__:parse_course_table:539 - Page 77, Semester VI: No courses found
+2025-10-24 14:45:57.905 | DEBUG    | ingestion.pdf_parser:close:223 - PDF document closed

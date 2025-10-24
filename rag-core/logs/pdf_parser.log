@@ -1,0 +1,9 @@
+2025-10-24 14:41:00.430 | INFO     | __main__:load_pdf:63 - Loaded PDF: SRB.pdf (121 pages)
+2025-10-24 14:41:00.430 | INFO     | __main__:extract_pages:183 - Extracting pages 1 to 5 (5 pages)
+2025-10-24 14:41:00.436 | DEBUG    | __main__:extract_page:114 - Extracted page 1: 124 chars, tables=False
+2025-10-24 14:41:00.440 | DEBUG    | __main__:extract_page:114 - Extracted page 2: 3311 chars, tables=False
+2025-10-24 14:41:00.444 | DEBUG    | __main__:extract_page:114 - Extracted page 3: 3150 chars, tables=True
+2025-10-24 14:41:00.449 | DEBUG    | __main__:extract_page:114 - Extracted page 4: 4056 chars, tables=False
+2025-10-24 14:41:00.451 | DEBUG    | __main__:extract_page:114 - Extracted page 5: 2224 chars, tables=False
+2025-10-24 14:41:00.453 | INFO     | __main__:extract_pages:200 - Successfully extracted 5 pages
+2025-10-24 14:41:00.454 | DEBUG    | __main__:close:223 - PDF document closed

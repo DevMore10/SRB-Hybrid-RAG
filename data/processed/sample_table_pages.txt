@@ -1,0 +1,657 @@
+=== PAGE 75 ===
+15 
+ 
+ 
+Course Structure for MBA Tech Information Technology (Batch 2024-29) 
+Year of the Programme : First Year (Academic Year 2024-25) 
+Semester I 
+Semester II 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+1 
+Calculus 
+4 
+1 
+Linear Algebra and Differential 
+Equations 
+4 
+2 
+Physics 
+4 
+2 
+Quantum and Statistical Physics 
+3 
+3 
+Programming for Problem Solving 
+4 
+3 
+Elements of Biology 
+3 
+4 
+Basic Electrical and Electronics 
+Engineering 
+3 
+4 
+Engineering Graphics and Design 
+3 
+5 
+Design Thinking 
+0 
+5 
+Principles of Economics and 
+Management  
+3 
+6 
+English Communication 
+1 
+6 
+Professional Ethics 
+1 
+7 
+Digital Manufacturing Laboratory 
+1 
+7 
+Critical Thinking 
+0 
+8 
+Electrical and Electronics Workshop 
+1 
+8 
+Constitution of India 
+0 
+9 
+Environmental Science 
+2 
+9 
+Python Programming 
+1 
+  
+Total 
+20 
+  
+Total 
+18 
+Year of the Programme: Second Year (Academic Year 2025-26) 
+Semester III 
+Semester IV 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+1 
+Discrete Mathematics 
+3 
+1 
+Probability and Statistics 
+3 
+2 
+Signals and Systems 
+3 
+2 
+Operating Systems 
+3 
+3 
+Data Structures and Algorithms 
+4 
+3 
+Programming for Analytics 
+2 
+4 
+Technical Communication  
+1 
+4 
+Object Oriented Programming 
+3 
+5 
+Digital Logic Design 
+3 
+5 
+Principles of Artificial Intelligence 
+3 
+6 
+Database Management Systems 
+3 
+6 
+Computer Organization and 
+Architecture 
+3 
+7 
+Computer Networks 
+3 
+7 
+Data Warehousing and Mining 
+4 
+8 
+Web Programming 
+3 
+8 
+Management Accounting for 
+Engineers 
+2 
+9 
+Community Service 
+0 
+  
+  
+  
+  
+Total 
+23 
+  
+Total 
+23 
+Year of the Programme: Third Year (Academic Year 2026-27) 
+Semester V 
+Semester VI 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+1 
+Human Computer Interaction 
+3 
+1 
+Interpersonal Skills 
+1 
+2 
+Embedded Systems 
+3 
+2 
+Mobile Application Development 
+3 
+3 
+Software Engineering 
+3 
+3 
+Machine Learning Algorithms 
+3 
+4 
+Visual Analytics 
+1 
+4 
+Software Project Management 
+2 
+5 
+Department Elective I (Choose any one) 
+3 
+5 
+System Administration 
+2 
+6 
+Open Elective I 
+3 
+6 
+Department Elective II (Choose any 
+one) 
+3 
+7 
+Open Elective II 
+3 
+7 
+Department Elective III (Choose any 
+one) 
+3 
+  
+  
+  
+8 
+Open Elective III 
+3 
+  
+  
+  
+9 
+Open Elective IV 
+3 
+  
+Total 
+19 
+  
+Total 
+23 
+Year of the Programme: Fourth Year (Academic Year 2027-28) 
+Semester VII 
+Semester VIII 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+1 
+Information Systems Security 
+3 
+1 
+Cloud Computing 
+3 
+
+
+=== PAGE 76 ===
+16 
+ 
+2 
+Department Elective IV (Choose any one) 
+3 
+2 
+Department Elective V (Choose any 
+one) 
+3 
+3 
+Open Elective V 
+3 
+3 
+Capstone Project 
+5 
+4 
+Technical Internship 
+4 
+4 
+Business Analytics  
+3 
+5 
+Business Statistics  
+2 
+5 
+Logistics and Supplychain 
+Management 
+2 
+6 
+Operations Management  
+3 
+6 
+Financial Management  
+3 
+7 
+Quantitative Techniques  
+2 
+7 
+B2B Marketing  
+2 
+8 
+Financial Accounting and Analysis  
+3 
+8 
+Contract, Competition and Consumer 
+Laws 
+1 
+9 
+Marketing  Management  
+3 
+9 
+Organizational Behaviour  
+2 
+10 
+Macroeconomics 
+2 
+10 
+Business Research Methods 
+2 
+11 
+Spreadsheet Modelling  
+1 
+11 
+Personal Skills for Business  
+2 
+  
+  
+  
+12 
+Information System Management 
+2 
+  
+Total 
+29 
+  
+Total 
+30 
+Year of the Programme: Fifth Year (Academic Year 2028-29) 
+Semester IX 
+Semester X 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+Sr. 
+No 
+Course Name 
+Credit
+/s 
+1 
+Human Resource Management 
+2 
+1 
+Strategic Management  
+3 
+2 
+Management of Technology and 
+Innovation 
+2 
+2 
+Sustainable Business Management 
+Practices 
+2 
+3 
+Business Communication 
+2 
+3 
+Entrepreneurship 
+2 
+4 
+Elective- 1 
+2 
+4 
+Elective- 5 
+2 
+5 
+Elective- 2 
+2 
+5 
+Elective- 6 
+2 
+6 
+Elective- 3 
+2 
+6 
+Elective- 7 
+2 
+7 
+Elective- 4 
+2 
+7 
+Elective- 8 
+2 
+  
+Total 
+14 
+  
+  
+  
+8 
+Management Internship Programme – 16 
+weeks 
+12 
+  
+  
+  
+  
+Total 
+26 
+  
+Total 
+15 
+ 
+Total number of Courses 
+89 
+ 
+ 
+ 
+  
+Total Credits for the Programme 
+226 
+  
+  
+  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
+=== PAGE 77 ===
+17 
+ 
+Course Structure for B Tech Information Technology (Batch 2024-28) 
+Year of the Programme : First Year (Academic Year 2024-25) 
+Semester I 
+Semester II 
+Sr. No 
+Course Name 
+Credit/s 
+Sr. No 
+Course Name 
+Credit/s 
+1 
+Calculus 
+4 
+1 
+Linear Algebra and Differential 
+Equations 
+4 
+2 
+Physics 
+4 
+2 
+Quantum and Statistical Physics 
+3 
+3 
+Elements of Biology 
+3 
+3 
+English Communication 
+1 
+4 
+Programming for Problem Solving 
+4 
+4 
+Basic Electrical and Electronics 
+Engineering 
+3 
+5 
+Engineering Graphics and Design 
+3 
+5 
+Principles of Economics and 
+Management  
+3 
+6 
+Professional Ethics 
+1 
+6 
+Design Thinking 
+0 
+7 
+Constitution of India 
+0 
+7 
+Digital Manufacturing Laboratory 
+1 
+8 
+Critical Thinking 
+0 
+8 
+Electrical and Electronics Workshop 
+1 
+  
+  
+  
+9 
+Python Programming 
+1 
+  
+  
+  
+10 
+Environmental Science 
+2 
+  
+Total 
+19 
+  
+Total 
+19 
+Year of the Programme: Second Year (Academic Year 2025-26) 
+Semester III 
+Semester IV 
+Sr. No 
+Course Name 
+Credit/s 
+Sr. No 
+Course Name 
+Credit/s 
+1 
+Discrete Mathematics 
+3 
+1 
+Probability and Statistics 
+3 
+2 
+Signals and Systems 
+3 
+2 
+Operating Systems 
+3 
+3 
+Data Structures and Algorithms 
+4 
+3 
+Programming for Analytics 
+2 
+4 
+Technical Communication  
+1 
+4 
+Object Oriented Programming 
+3 
+5 
+Digital Logic Design 
+3 
+5 
+Principles of Artificial Intelligence 
+3 
+6 
+Database Management Systems 
+3 
+6 
+Computer Organization and Architecture 
+3 
+7 
+Computer Networks 
+3 
+7 
+Data Warehousing and Mining 
+4 
+8 
+Web Programming 
+3 
+8 
+Management Accounting for Engineers 
+2 
+9 
+Community Service 
+0 
+  
+  
+  
+  
+Total 
+23 
+  
+Total 
+23 
+Year of the Programme: Third Year (Academic Year 2026-27) 
+Semester V 
+Semester VI 
+Sr. No 
+Course Name 
+Credit/s 
+Sr. No 
+Course Name 
+Credit/s 
+1 
+Human Computer Interaction 
+3 
+1 
+Interpersonal Skills 
+1 
+2 
+Embedded Systems 
+3 
+2 
+Mobile Application Development 
+3 
+3 
+Software Engineering 
+3 
+3 
+Machine Learning Algorithms 
+3 
+4 
+Visual Analytics 
+1 
+4 
+Software Project Management 
+2 
+5 
+Department Elective I (Choose any 
+one) 
+3 
+5 
+System Administration 
+2 
+6 
+Open Elective I 
+3 
+6 
+Department Elective II (Choose any 
+one) 
+3 
+7 
+Open Elective II 
+3 
+7 
+Department Elective III (Choose any 
+one) 
+3 
+  
+  
+  
+8 
+Open Elective III 
+3 
+  
+  
+  
+9 
+Open Elective IV 
+3 
+  
+Total 
+19 
+  
+Total 
+23 
+
+
