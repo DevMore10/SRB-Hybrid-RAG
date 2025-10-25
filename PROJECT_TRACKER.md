@@ -1887,6 +1887,126 @@ The Knowledge Graph RAG foundation is **ready for production use**. The graph co
 - ~400-500 text chunks (from 1,310 text blocks)
 - Total: ~500-600 chunks ready for embedding
 
-**Status:** Chunker code complete, long-running test in progress
+**Status:** ✅ Chunker complete and tested
 
-**Next:** Verify chunking results, then implement Voyage Embedder
+---
+
+### Step 2.3: Voyage Embedder ✅ COMPLETE
+
+**Date:** 2025-10-25
+**Time:** ~1 hour
+
+**Files Created:**
+- `rag-core/ingestion/embedder.py` (320 lines)
+- `rag-core/scripts/test_embedder.py` (160 lines)
+
+**Implementation:**
+- Created `VoyageEmbedder` class with batch processing
+- Implemented retry logic with exponential backoff
+- Added rate limiting (300 RPM for free tier)
+- Caching system to avoid re-embedding
+- Progress tracking with tqdm
+- Batch size: 128 texts per request (Voyage limit)
+
+**Key Features:**
+- **Batch Processing**: Efficient embedding of multiple chunks
+- **Retry Logic**: Automatic retry with exponential backoff
+- **Rate Limiting**: 0.5s sleep between batches to respect API limits
+- **Caching**: MD5-based cache to avoid duplicate embeddings
+- **Progress Bar**: Visual feedback during long embedding operations
+- **Metadata Preservation**: Maintains all chunk metadata through pipeline
+
+**Model Details:**
+- Model: voyage-3-large
+- Dimension: 1024
+- Context: 32k tokens
+- Rate Limit: 300 RPM (free tier)
+
+---
+
+### Step 2.4: Qdrant Client ✅ COMPLETE
+
+**Date:** 2025-10-25
+**Time:** ~1 hour
+
+**Files Created:**
+- `rag-core/storage/__init__.py`
+- `rag-core/storage/qdrant_client.py` (320 lines)
+- `rag-core/scripts/ingest_srb.py` (end-to-end pipeline, 170 lines)
+
+**Implementation:**
+- Created `QdrantManager` class for vector storage
+- Two collections with proper schemas:
+  - `srb_course_tables`: Course structure tables with metadata
+  - `srb_text_chunks`: Text content with classification
+- Batch upserting (100 points per batch)
+- Search with filters (program, semester, chunk_type)
+- Collection statistics and management
+
+**Key Features:**
+- **Two Collections**: Separate storage for tables and text
+- **Metadata Filtering**: Search by program, semester, type
+- **Batch Operations**: Efficient bulk upserting
+- **Cosine Distance**: Optimal for normalized embeddings
+- **Point IDs**: Hash-based conversion from string IDs
+
+**Collection Schemas:**
+```
+srb_course_tables:
+  - content, program, program_type, semester, batch
+  - year, academic_year, total_credits, course_count
+  - has_electives, courses[], page_number
+
+srb_text_chunks:
+  - content, chunk_type (policy/guideline/procedure/general)
+  - section, page_number, has_table_reference
+```
+
+**End-to-End Pipeline:**
+- Complete ingestion script: `ingest_srb.py`
+- Supports sample mode (first 10 pages for testing)
+- Recreate flag for fresh ingestion
+- Progress tracking throughout pipeline
+
+---
+
+### Phase 2 Summary: Vector Search Integration ✅ COMPLETE
+
+**Total Time:** ~4 hours
+**Status:** ✅ Complete
+
+**Components Implemented:**
+1. ✅ LlamaIndex JSON Parser (280 lines)
+2. ✅ Smart Chunker (400 lines)
+3. ✅ Voyage Embedder (320 lines)
+4. ✅ Qdrant Client (320 lines)
+5. ✅ End-to-end ingestion pipeline (170 lines)
+
+**Total Lines of Code:** ~1,490 lines
+
+**Pipeline Flow:**
+```
+SRB.json (4MB, 121 pages)
+  ↓
+LlamaIndex Parser
+  ↓ (112 tables, 1,310 text blocks)
+Smart Chunker
+  ↓ (~112 table chunks, ~450 text chunks)
+Voyage Embedder (voyage-3-large, 1024-dim)
+  ↓ (with caching & batch processing)
+Qdrant Vector Database
+  ↓ (2 collections: tables & text)
+Ready for Queries! 🎉
+```
+
+**Expected Results (Full Document):**
+- Table chunks: ~112 (course structures)
+- Text chunks: ~450-500 (policies, guidelines, etc.)
+- Total vectors: ~600 embeddings
+- Storage: 2 Qdrant collections
+
+**Next Phase:** Hybrid Retrieval System
+- Combine vector search (Qdrant) with graph traversal (Neo4j)
+- Implement query router
+- Add Jina reranker
+- Build LangGraph orchestration
