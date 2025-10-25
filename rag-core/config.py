@@ -21,9 +21,15 @@ class Settings(BaseSettings):
     qdrant_url: str = Field(..., description="Qdrant Cloud cluster URL")
     qdrant_api_key: str = Field(..., description="Qdrant Cloud API key")
 
+    # Neo4j Knowledge Graph
+    neo4j_uri: str = Field(..., description="Neo4j AuraDB URI (neo4j+s://...)")
+    neo4j_username: str = Field(default="neo4j", description="Neo4j username")
+    neo4j_password: str = Field(..., description="Neo4j password")
+    neo4j_database: str = Field(default="neo4j", description="Neo4j database name")
+
     # Model Configuration
     voyage_model: str = Field(default="voyage-3-large", description="Voyage embedding model")
-    gemini_model: str = Field(default="gemini-2.0-flash-exp", description="Gemini model name")
+    gemini_model: str = Field(default="gemini-2.5-pro", description="Gemini model name")
     jina_model: str = Field(default="jina-reranker-v2-base-multilingual", description="Jina reranker model")
 
     # Vector Database Configuration
@@ -56,6 +62,7 @@ class Settings(BaseSettings):
 
     # PDF Configuration
     pdf_filename: str = Field(default="SRB.pdf", description="Name of the PDF file to process")
+    llamaindex_json_filename: str = Field(default="SRB.json", description="LlamaIndex parsed JSON file")
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -70,6 +77,11 @@ class Settings(BaseSettings):
         return self.raw_data_dir / self.pdf_filename
 
     @property
+    def llamaindex_json_path(self) -> Path:
+        """Get the full path to the LlamaIndex JSON file."""
+        return self.processed_data_dir / self.llamaindex_json_filename
+
+    @property
     def chunks_output_path(self) -> Path:
         """Get the path for chunks.json output."""
         return self.processed_data_dir / "chunks.json"
@@ -78,6 +90,11 @@ class Settings(BaseSettings):
     def tables_output_path(self) -> Path:
         """Get the path for tables.json output."""
         return self.processed_data_dir / "tables.json"
+
+    @property
+    def graph_export_path(self) -> Path:
+        """Get the path for graph export Cypher file."""
+        return self.processed_data_dir / "graph_export.cypher"
 
     def validate_paths(self) -> None:
         """Ensure all required directories exist."""

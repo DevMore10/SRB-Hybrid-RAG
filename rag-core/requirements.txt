@@ -1,5 +1,5 @@
-# PDF Processing
-pymupdf==1.24.0
+# PDF Processing - NOT NEEDED (using LlamaIndex pre-parsed JSON)
+# pymupdf==1.24.0
 
 # LangChain & LangGraph - Using latest compatible versions
 langchain>=0.3.0
@@ -13,8 +13,12 @@ google-generativeai>=0.8.0
 # Vector Database
 qdrant-client==1.8.0
 
+# Graph Database (Knowledge Graph)
+neo4j==5.15.0
+
 # Embeddings & Reranking
 voyageai==0.2.1
+requests>=2.31.0  # For Jina Reranker API
 
 # Configuration & Environment
 python-dotenv==1.0.1
