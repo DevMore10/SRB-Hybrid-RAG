@@ -151,8 +151,15 @@ class VoyageEmbedder:
         if show_progress:
             iterator = tqdm(iterator, total=total_batches, desc=desc)
 
-        for i in iterator:
+        for batch_num, i in enumerate(iterator):
             batch = chunks[i:i + self.batch_size]
+
+            # Rate limiting: Wait BEFORE each request (not just after)
+            # Free tier: 3 RPM = need 20+ seconds between requests
+            # Wait 40 seconds before each batch to stay well under limit
+            if batch_num > 0:  # Don't wait before first batch
+                logger.info(f"Waiting 40 seconds for rate limit compliance...")
+                time.sleep(40)
 
             # Extract content
             batch_contents = [chunk.content for chunk in batch]
@@ -197,16 +204,11 @@ class VoyageEmbedder:
 
                 embedded_chunks.append(embedded_chunk)
 
-            # Rate limiting: Sleep to avoid hitting 300 RPM
-            # 128 chunks per request, 300 RPM = ~2.3 requests/sec
-            # Sleep 0.5s between batches to be safe
-            time.sleep(0.5)
-
         return embedded_chunks
 
     @retry(
         stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
+        wait=wait_exponential(multiplier=1, min=60, max=120),
         retry=retry_if_exception_type((Exception,))
     )
     def _embed_batch_with_retry(self, texts: List[str]) -> List[List[float]]:

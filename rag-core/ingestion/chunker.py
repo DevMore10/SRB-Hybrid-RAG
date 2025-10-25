@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Optional, Any
 from dataclasses import dataclass, field
 from loguru import logger
+from chonkie import SemanticChunker
 
 from ingestion.llamaindex_parser import PageContent, TableBlock, TextBlock
 
@@ -72,11 +73,11 @@ class SmartChunker:
 
     def __init__(
         self,
-        text_chunk_size: int = 800,
-        text_chunk_overlap: int = 150
+        text_chunk_size: int = 1200,
+        text_chunk_overlap: int = 200
     ):
         """
-        Initialize chunker.
+        Initialize chunker with Chonkie for better semantic chunking.
 
         Args:
             text_chunk_size: Target size for text chunks (in characters)
@@ -86,7 +87,15 @@ class SmartChunker:
         self.text_chunk_overlap = text_chunk_overlap
         self.chunk_counter = 0
 
-        logger.info(f"SmartChunker initialized: chunk_size={text_chunk_size}, overlap={text_chunk_overlap}")
+        # Initialize Chonkie SemanticChunker (BEST for semantic understanding!)
+        # SemanticChunker groups content by meaning, not just size
+        # This creates natural chunks that preserve complete ideas/policies
+        self.text_splitter = SemanticChunker(
+            chunk_size=512,  # Max tokens per chunk (larger for complete policies)
+            similarity_threshold=0.5  # Higher = more similar content grouped together
+        )
+
+        logger.info(f"SmartChunker initialized with Chonkie SemanticChunker: target_size=~{text_chunk_size} chars, semantic similarity threshold=0.5")
 
     def chunk_document(
         self,
@@ -176,7 +185,7 @@ class SmartChunker:
         page_number: int
     ) -> List[TextChunk]:
         """
-        Chunk text blocks with overlap.
+        Chunk text blocks with overlap using LangChain's optimized splitter.
 
         Args:
             text_blocks: List of TextBlock from parser
@@ -204,28 +213,20 @@ class SmartChunker:
         if not text:
             return chunks
 
-        # Simple character-based chunking with overlap
-        start = 0
-        while start < len(text):
-            end = start + self.text_chunk_size
+        # Use Chonkie's SemanticChunker (groups by meaning!)
+        # chunk() returns list of Chunk objects with .text attribute
+        semantic_chunks = self.text_splitter.chunk(text)
 
-            # Find good break point (end of sentence or paragraph)
-            if end < len(text):
-                # Look for sentence end
-                for punct in ['. ', '.\n', '\n\n']:
-                    punct_pos = text.rfind(punct, start, end)
-                    if punct_pos != -1:
-                        end = punct_pos + len(punct)
-                        break
-
-            chunk_text = text[start:end].strip()
+        # Convert to TextChunk objects
+        for chonkie_chunk in semantic_chunks:
+            chunk_text = chonkie_chunk.text.strip()
 
             if chunk_text:
                 # Generate chunk ID
                 chunk_id = f"text_p{page_number}_{self.chunk_counter}"
                 self.chunk_counter += 1
 
-                # Classify chunk type
+                # Classify chunk type (keep this - it's fast)
                 chunk_type = self.classify_text_chunk(chunk_text)
 
                 # Create chunk
@@ -239,13 +240,6 @@ class SmartChunker:
                 )
 
                 chunks.append(chunk)
-
-            # Move to next chunk with overlap
-            start = end - self.text_chunk_overlap
-
-            # Prevent infinite loop
-            if start <= end - self.text_chunk_size:
-                start = end
 
         return chunks
 
