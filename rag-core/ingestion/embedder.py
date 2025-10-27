@@ -155,11 +155,10 @@ class VoyageEmbedder:
             batch = chunks[i:i + self.batch_size]
 
             # Rate limiting: Wait BEFORE each request (not just after)
-            # Free tier: 3 RPM = need 20+ seconds between requests
-            # Wait 40 seconds before each batch to stay well under limit
+            # Paid tier: 300 RPM = ~0.2 seconds per request
+            # Wait 0.5 seconds between batches to be safe
             if batch_num > 0:  # Don't wait before first batch
-                logger.info(f"Waiting 40 seconds for rate limit compliance...")
-                time.sleep(40)
+                time.sleep(0.5)
 
             # Extract content
             batch_contents = [chunk.content for chunk in batch]
@@ -208,7 +207,7 @@ class VoyageEmbedder:
 
     @retry(
         stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=60, max=120),
+        wait=wait_exponential(multiplier=1, min=2, max=10),
         retry=retry_if_exception_type((Exception,))
     )
     def _embed_batch_with_retry(self, texts: List[str]) -> List[List[float]]:
