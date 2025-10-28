@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Send, Loader2 } from "lucide-react";
+import { Send, Loader2, Plus, BookOpen, BarChart3 } from "lucide-react";
 import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -209,7 +209,8 @@ function ChatInterface() {
               variant="ghost"
               size="sm"
               onClick={() => (window.location.href = "/")}
-              className="text-gray-300 hover:text-white hover:bg-white/10">
+              className="text-gray-300 hover:text-white hover:bg-white/10 flex items-center gap-2">
+              <Plus className="h-4 w-4" />
               New Chat
             </Button>
           </div>
@@ -525,18 +526,48 @@ function ChatInterface() {
             <div className="hidden lg:block w-96 border-l border-white/10 bg-black/20 backdrop-blur-sm overflow-y-auto">
               <div className="p-4 space-y-4">
                 <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <span>📚</span>
-                  Sources ({currentResponse.sources.length})
+                  <BookOpen
+                    className="h-5 w-5 text-red-400/60"
+                    strokeWidth={2}
+                  />
+                  <span>Sources</span>
+                  <span className="text-sm text-gray-400">({currentResponse.sources.length})</span>
                 </h3>
 
                 {currentResponse.sources.map((source, idx) => (
                   <Card
                     key={idx}
-                    className="bg-white/5 border-white/10">
+                    className="bg-white/5 border-white/10 hover:border-red-400/30 transition-colors">
                     <div className="p-3 space-y-2">
                       <div className="flex items-start justify-between">
-                        <span className="text-sm font-medium text-white">
-                          {source.source_type === "vector" ? "📄" : "🔗"}{" "}
+                        <span className="text-sm font-medium text-white flex items-center gap-2">
+                          {source.source_type === "vector" ? (
+                            <svg
+                              className="h-4 w-4 text-red-400"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}>
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                              />
+                            </svg>
+                          ) : (
+                            <svg
+                              className="h-4 w-4 text-red-400"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}>
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                              />
+                            </svg>
+                          )}
                           {source.page ? `Page ${source.page}` : "Graph"}
                         </span>
                         <span className="text-xs text-gray-400">
@@ -549,9 +580,15 @@ function ChatInterface() {
                 ))}
 
                 {currentResponse.confidence && (
-                  <Card className="bg-white/5 border-white/10 mt-4">
+                  <Card className="bg-white/5 border-white/10 mt-4 hover:border-red-400/30 transition-colors">
                     <div className="p-3 space-y-3">
-                      <h4 className="text-sm font-semibold text-white">📊 Confidence</h4>
+                      <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                        <BarChart3
+                          className="h-4 w-4 text-red-400"
+                          strokeWidth={2}
+                        />
+                        Confidence
+                      </h4>
                       <div className="space-y-2">
                         <div>
                           <div className="flex justify-between text-xs mb-1">
@@ -562,7 +599,7 @@ function ChatInterface() {
                           </div>
                           <div className="h-2 bg-white/10 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-green-500"
+                              className="h-full bg-red-500"
                               style={{
                                 width: `${currentResponse.confidence.overall * 100}%`,
                               }}
