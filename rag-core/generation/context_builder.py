@@ -86,8 +86,8 @@ class ContextBuilder:
         """Format table retrieval result"""
         page = result.metadata.get('page_number', 'Unknown')
 
-        formatted = f"[{index}] [VECTOR DATABASE - Table] | Page {page} | Score: {result.score:.3f}\n"
-        formatted += f"Source: Qdrant vector search (semantic similarity on course tables)\n"
+        formatted = f"[{index}] [COURSE TABLE] | Page {page} | Score: {result.score:.3f}\n"
+        formatted += f"Source: Course structure table from SRB\n"
 
         # Add metadata context if available
         if include_metadata:
@@ -100,8 +100,54 @@ class ContextBuilder:
                 formatted += f"Semester: {semester}\n"
             formatted += "\n"
 
-        # Add content (already in markdown format)
-        formatted += result.content
+        # Parse and format table content for better LLM readability
+        formatted += self._simplify_table_markdown(result.content)
+
+        return formatted
+
+    def _simplify_table_markdown(self, markdown_table: str) -> str:
+        """
+        Simplify markdown table for better LLM comprehension.
+        Converts complex markdown tables to structured text format.
+        """
+        if not markdown_table or not '|' in markdown_table:
+            return markdown_table
+
+        lines = markdown_table.strip().split('\n')
+        # Filter out empty lines and separator lines (----)
+        lines = [line.strip() for line in lines if line.strip() and not line.strip().replace('-', '').replace('|', '').strip() == '']
+
+        if len(lines) < 2:
+            return markdown_table
+
+        # Extract cells from each row
+        rows = []
+        for line in lines:
+            # Split by | and clean up cells
+            cells = [cell.strip() for cell in line.split('|') if cell.strip()]
+            if cells:
+                rows.append(cells)
+
+        if not rows:
+            return markdown_table
+
+        # Format as structured list
+        headers = rows[0] if rows else []
+        data_rows = rows[1:] if len(rows) > 1 else []
+
+        formatted = "COURSE INFORMATION:\n\n"
+
+        # If it looks like a course table (has columns like "Name", "Credits", "Sr No")
+        # Format it more explicitly
+        for i, row in enumerate(data_rows, 1):
+            if len(row) >= 2:
+                formatted += f"Course {i}:\n"
+                for j, cell in enumerate(row):
+                    if j < len(headers):
+                        header = headers[j].replace('Semester I', '').replace('Semester II', '').strip()
+                        if header and cell:
+                            formatted += f"  {header}: {cell}\n"
+                formatted += "\n"
 
         return formatted
 

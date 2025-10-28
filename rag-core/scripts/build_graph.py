@@ -25,6 +25,8 @@ def main():
     parser.add_argument("--clear", action="store_true", help="Clear existing graph before building")
     parser.add_argument("--no-prompt", action="store_true", help="Don't prompt if graph exists")
     parser.add_argument("--enhanced", action="store_true", help="Use enhanced parser (captures ALL semesters)")
+    parser.add_argument("--mode", type=str, choices=["standard", "enhanced", "langchain", "llamaindex", "hybrid"], 
+                        default=None, help="Graph builder mode (overrides --enhanced flag)")
     args = parser.parse_args()
 
     logger.info("=== Building Knowledge Graph ===")
@@ -93,18 +95,47 @@ def main():
 
     # Build the graph
     logger.info("")
-    if args.enhanced:
+    
+    # Determine which builder to use
+    builder_mode = args.mode or ("enhanced" if args.enhanced else "standard")
+    
+    if builder_mode == "langchain":
+        logger.info("🤖 Building graph using LangChain + Gemini 2.5 Pro...")
+        logger.info("   This uses LLM to extract implicit relationships")
+    elif builder_mode == "llamaindex":
+        logger.info("🦙 Building graph using LlamaIndex KnowledgeGraphIndex...")
+        logger.info("   This uses semantic understanding for entity extraction")
+    elif builder_mode == "hybrid":
+        logger.info("🔀 Building graph using Hybrid approach...")
+        logger.info("   Combines Enhanced parsing + LangChain semantics")
+    elif builder_mode == "enhanced":
         logger.info("📊 Building graph from SRB data (ENHANCED MODE - All Semesters)...")
     else:
         logger.info("📊 Building graph from SRB data (Standard Mode)...")
     logger.info("")
 
     try:
-        # Choose builder based on flag
-        if args.enhanced:
+        # Choose builder based on mode
+        if builder_mode == "langchain":
+            from graph.builder_langchain import LangChainGraphBuilder
+            builder = LangChainGraphBuilder(neo4j_manager)
+            logger.info("Using LangChainGraphBuilder (Gemini 2.5 Pro + structured parsing)")
+            
+        elif builder_mode == "llamaindex":
+            from graph.builder_llamaindex import LlamaIndexGraphBuilder
+            builder = LlamaIndexGraphBuilder(neo4j_manager)
+            logger.info("Using LlamaIndexGraphBuilder (semantic entity extraction)")
+            
+        elif builder_mode == "hybrid":
+            from graph.builder_hybrid import HybridGraphBuilder
+            builder = HybridGraphBuilder(neo4j_manager)
+            logger.info("Using HybridGraphBuilder (Enhanced + LangChain semantics)")
+            
+        elif builder_mode == "enhanced":
             builder = EnhancedGraphBuilder(neo4j_manager)
             logger.info("Using EnhancedGraphBuilder (captures continuation tables)")
-        else:
+            
+        else:  # standard
             builder = GraphBuilder(neo4j_manager)
             logger.info("Using Standard GraphBuilder (first semesters only)")
 

@@ -118,7 +118,7 @@ def main():
     jina_key = os.getenv("JINA_API_KEY")
     jina_model = os.getenv("JINA_MODEL", "jina-reranker-v2-base-multilingual")
     gemini_key = os.getenv("GEMINI_API_KEY")
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash-exp")
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
     # Initialize components
     print("\n[1/5] Initializing Vector Retriever...")
@@ -191,7 +191,7 @@ def main():
         print("  [1] Hybrid Retrieval: Vector (Qdrant) + Graph (Neo4j)")
         print("  [2] Reranking: Jina Reranker v2")
         print("  [3] Context Building: Formatted with citations")
-        print("  [4] Generation: Gemini 2.0 Flash")
+        print("  [4] Generation: gemini-2.5-flash")
         print("\nStatus: Production Ready!")
 
     finally:

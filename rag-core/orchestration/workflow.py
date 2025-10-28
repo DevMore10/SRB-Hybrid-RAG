@@ -24,16 +24,10 @@ def should_retry(state: SRBRAGState) -> str:
     Returns:
         "retry" or "finish"
     """
-    confidence = state.get("confidence", {})
-    overall_confidence = confidence.get("overall", 0.0)
-    retry_count = state.get("retry_count", 0)
-
-    # Retry if confidence low and haven't retried too many times
-    if overall_confidence < 0.3 and retry_count < 2:
-        logger.warning(f"Low confidence ({overall_confidence:.1%}), retrying (attempt {retry_count + 1})")
-        return "retry"
-    else:
-        return "finish"
+    # DISABLED: Retry mechanism can hamper accuracy by repeating same queries
+    # Previously: if confidence < 0.3 and retry_count < 2, retry
+    # Now: Always proceed directly to finish for better performance
+    return "finish"
 
 
 def build_rag_workflow(

@@ -154,9 +154,16 @@ class LlamaIndexParser:
         page_number = page_data.get('page', 0)
 
         for item in page_data.get('items', []):
-            if item.get('type') == 'table':
+            if item.get('type') == 'table' or 'rows' in item:
                 # Extract table data
                 markdown = item.get('md', item.get('markdown', ''))
+
+                # Clean markdown: remove <br/> tags and HTML artifacts
+                if markdown:
+                    markdown = markdown.replace('<br/>', ' ')
+                    markdown = markdown.replace('<br>', ' ')
+                    markdown = markdown.replace('</br>', ' ')
+
                 rows = item.get('rows', [])
                 bbox = item.get('bBox', item.get('bbox'))
 

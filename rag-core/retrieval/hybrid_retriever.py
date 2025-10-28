@@ -123,6 +123,10 @@ class HybridRetriever:
             entities["courses"] = [f"{dept} {num}" for dept, num in course_matches]
 
         # Determine query type - simplified and less rigid
+        # Course/credit/structure questions - need tables
+        course_keywords = ["credit", "credits", "course", "courses", "semester", "calculus",
+                          "mathematics", "physics", "chemistry", "programming", "elective"]
+
         # Policy/procedural questions - clearly vector-only
         policy_keywords = ["policy", "policies", "procedure", "rule", "rules", "guideline",
                           "apply", "application", "deadline", "requirement", "eligibility"]
@@ -138,6 +142,12 @@ class HybridRetriever:
             use_graph = True
             use_vector = True
 
+        elif any(word in query_lower for word in course_keywords):
+            # Course-related question - need table search
+            query_type = "course"
+            use_graph = True
+            use_vector = True
+
         elif any(word in query_lower for word in policy_keywords):
             # Clear policy question - vector search is better
             query_type = "general"
@@ -145,11 +155,11 @@ class HybridRetriever:
             use_vector = True
 
         else:
-            # Default: try BOTH vector and graph for everything else
-            # Let the fusion and reranking decide what's best
-            query_type = "hybrid"
-            use_graph = True  # Always try graph
-            use_vector = True  # Always try vector
+            # Default: try course type (search tables + text)
+            # Most queries about academic content benefit from table data
+            query_type = "course"
+            use_graph = True
+            use_vector = True
 
         return QueryIntent(
             query_type=query_type,

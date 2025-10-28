@@ -21,7 +21,7 @@ class GeminiClient:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.0-flash-exp",
+        model: str = "gemini-2.5-flash",
         temperature: float = 0.3,
         top_p: float = 0.95,
         top_k: int = 40,

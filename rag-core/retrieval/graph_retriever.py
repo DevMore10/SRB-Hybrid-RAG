@@ -69,20 +69,22 @@ class GraphRetriever:
             List of graph retrieval results
         """
         with self.driver.session(database=self.database) as session:
-            # Try searching by code first, then by name (for NMIMS data where codes are empty)
+            # Updated for Hybrid builder schema
             query = """
             MATCH (c:Course)
             WHERE c.code = $course_code OR toLower(c.name) CONTAINS toLower($course_code)
-            OPTIONAL MATCH (c)-[:HAS_PREREQUISITE]->(prereq:Course)
-            OPTIONAL MATCH (c)-[:OFFERED_IN]->(offering:CourseOffering)
+            OPTIONAL MATCH (c)-[:PREREQUISITE]->(prereq:Course)
             OPTIONAL MATCH (c)-[:BELONGS_TO]->(program:Program)
-            OPTIONAL MATCH (c)-[:TAUGHT_BY]->(dept:Department)
+            OPTIONAL MATCH (program)-[:PART_OF]->(dept:Department)
+            OPTIONAL MATCH (c)-[:COVERS_TOPIC]->(topic:Topic)
+            OPTIONAL MATCH (c)-[:RELATED_TO]->(related:Course)
 
             RETURN c,
                    collect(DISTINCT prereq) as prerequisites,
-                   collect(DISTINCT offering) as offerings,
                    collect(DISTINCT program) as programs,
-                   collect(DISTINCT dept) as departments
+                   collect(DISTINCT dept) as departments,
+                   collect(DISTINCT topic) as topics,
+                   collect(DISTINCT related) as related_courses
             LIMIT 5
             """
 
@@ -100,6 +102,28 @@ class GraphRetriever:
                 course = record["c"]
                 content = self._format_course(course)
                 course_id = course.get('code') or course.get('id') or course.get('name')
+
+                # Add program and department context to main course
+                programs = record.get("programs", [])
+                depts = record.get("departments", [])
+                topics = record.get("topics", [])
+                
+                context_parts = []
+                if programs:
+                    prog_names = [p.get("name", "") for p in programs if p]
+                    if prog_names:
+                        context_parts.append(f"Programs: {', '.join(prog_names)}")
+                if depts:
+                    dept_names = [d.get("name", "") for d in depts if d]
+                    if dept_names:
+                        context_parts.append(f"Departments: {', '.join(dept_names)}")
+                if topics:
+                    topic_names = [t.get("name", "") for t in topics if t]
+                    if topic_names:
+                        context_parts.append(f"Topics: {', '.join(topic_names[:5])}")  # Limit to 5 topics
+                
+                if context_parts:
+                    content += "\n" + " | ".join(context_parts)
 
                 results.append(RetrievalResult(
                     chunk_id=f"graph_course_{hash(course_id)}",
@@ -133,19 +157,20 @@ class GraphRetriever:
                                 source="graph"
                             ))
 
-                # Offerings
-                if include_offerings and record["offerings"]:
-                    for offering in record["offerings"]:
-                        if offering:
-                            content = self._format_offering(offering)
+                # Related courses (from RELATED_TO relationships)
+                if record.get("related_courses"):
+                    for related in record["related_courses"]:
+                        if related:
+                            content = f"Related Course: {self._format_course(related)}"
+                            related_id = related.get('code') or related.get('id') or related.get('name')
                             results.append(RetrievalResult(
-                                chunk_id=f"graph_offering_{offering.element_id}",
+                                chunk_id=f"graph_related_{hash(related_id)}",
                                 content=content,
                                 score=0.85,
                                 metadata={
-                                    "entity_type": "CourseOffering",
-                                    "course_code": course.get("code", ""),
-                                    "semester": offering.get("semester", "")
+                                    "entity_type": "RelatedCourse",
+                                    "course_code": related.get("code", ""),
+                                    "related_to": course.get("code", "")
                                 },
                                 source="graph"
                             ))
@@ -232,8 +257,10 @@ class GraphRetriever:
             List of prerequisites at various depths
         """
         with self.driver.session(database=self.database) as session:
+            # Updated for Hybrid builder schema (PREREQUISITE instead of HAS_PREREQUISITE)
             query = """
-            MATCH path = (c:Course {code: $course_code})-[:HAS_PREREQUISITE*1..3]->(prereq:Course)
+            MATCH path = (c:Course)-[:PREREQUISITE*1..3]->(prereq:Course)
+            WHERE c.code = $course_code OR toLower(c.name) CONTAINS toLower($course_code)
             RETURN c, prereq, length(path) as depth
             ORDER BY depth
             """
@@ -278,21 +305,32 @@ class GraphRetriever:
             List of matching entities
         """
         if entity_types is None:
-            entity_types = ["Course", "Program", "Department", "CourseOffering"]
+            # Updated for Hybrid builder schema (Topic instead of CourseOffering)
+            entity_types = ["Course", "Program", "Department", "Topic", "Policy", "Location", "Committee", "Scholarship"]
 
         results_list = []
 
         with self.driver.session(database=self.database) as session:
             for entity_type in entity_types:
-                query = f"""
-                MATCH (e:{entity_type})
-                WHERE toLower(e.name) CONTAINS toLower($entity_name)
-                   OR toLower(e.code) CONTAINS toLower($entity_name)
-                   OR toLower(e.title) CONTAINS toLower($entity_name)
-                   OR toLower(e.id) CONTAINS toLower($entity_name)
-                RETURN e
-                LIMIT 5
-                """
+                # Different properties for different entity types
+                if entity_type in ["Course", "Program"]:
+                    query = f"""
+                    MATCH (e:{entity_type})
+                    WHERE toLower(e.name) CONTAINS toLower($entity_name)
+                       OR toLower(e.code) CONTAINS toLower($entity_name)
+                       OR toLower(e.id) CONTAINS toLower($entity_name)
+                    RETURN e
+                    LIMIT 5
+                    """
+                else:
+                    # Other entities typically just have 'name' property
+                    query = f"""
+                    MATCH (e:{entity_type})
+                    WHERE toLower(e.name) CONTAINS toLower($entity_name)
+                       OR toLower(e.id) CONTAINS toLower($entity_name)
+                    RETURN e
+                    LIMIT 5
+                    """
 
                 records = session.run(query, entity_name=entity_name)
 
@@ -306,13 +344,15 @@ class GraphRetriever:
                         content = self._format_program(entity)
                     elif entity_type == "Department":
                         content = self._format_department(entity)
-                    elif entity_type == "CourseOffering":
-                        content = self._format_offering(entity)
+                    elif entity_type == "Topic":
+                        content = self._format_topic(entity)
+                    elif entity_type in ["Policy", "Location", "Committee", "Scholarship"]:
+                        content = self._format_generic_entity(entity, entity_type)
                     else:
                         content = str(dict(entity))
 
                     results_list.append(RetrievalResult(
-                        chunk_id=f"graph_{entity_type.lower()}_{entity.get('code', entity.element_id)}",
+                        chunk_id=f"graph_{entity_type.lower()}_{entity.get('code', entity.get('id', entity.element_id))}",
                         content=content,
                         score=0.9,
                         metadata={
@@ -373,19 +413,24 @@ class GraphRetriever:
 
         return f"Department: {code} - {name}"
 
-    def _format_offering(self, offering) -> str:
-        """Format course offering node as readable text"""
-        semester = offering.get("semester", "")
-        section = offering.get("section", "")
-        instructor = offering.get("instructor", "")
-        schedule = offering.get("schedule", "")
-
-        parts = [f"Offering: {semester}"]
-        if section:
-            parts.append(f"Section {section}")
-        if instructor:
-            parts.append(f"- Instructor: {instructor}")
-        if schedule:
-            parts.append(f"- Schedule: {schedule}")
-
+    def _format_topic(self, topic) -> str:
+        """Format topic node as readable text"""
+        name = topic.get("name", "")
+        description = topic.get("description", "")
+        
+        parts = [f"Topic: {name}"]
+        if description:
+            parts.append(f"- {description}")
+        
+        return " ".join(parts)
+    
+    def _format_generic_entity(self, entity, entity_type: str) -> str:
+        """Format generic entity (Policy, Location, Committee, Scholarship) as readable text"""
+        name = entity.get("name", "")
+        description = entity.get("description", "")
+        
+        parts = [f"{entity_type}: {name}"]
+        if description:
+            parts.append(f"- {description}")
+        
         return " ".join(parts)
