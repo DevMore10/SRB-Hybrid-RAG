@@ -57,8 +57,8 @@ class HybridRetriever:
         self,
         query: str,
         top_k: int = 10,
-        vector_weight: float = 0.6,
-        graph_weight: float = 0.4
+        vector_weight: float = 0.5,  # Balanced weight instead of 0.6
+        graph_weight: float = 0.5    # Balanced weight instead of 0.4
     ) -> List[RetrievalResult]:
         """
         Hybrid retrieval combining vector and graph search.
@@ -89,6 +89,20 @@ class HybridRetriever:
         if intent.use_graph:
             graph_results = self._retrieve_graph(query, intent, top_k=10)
             logger.info(f"Graph search returned {len(graph_results)} results")
+
+        # Adaptive weighting: if graph found strong matches, boost graph and filter vector
+        if graph_results and len(graph_results) >= 3:
+            # Graph found good results - boost graph importance
+            vector_weight = 0.3
+            graph_weight = 0.7
+            logger.info("Strong graph results detected - boosting graph weight to 0.7")
+            
+            # Filter vector results to only those relevant to the query
+            vector_results = self._filter_vector_results(vector_results, query, graph_results)
+            logger.info(f"Filtered vector results to {len(vector_results)} relevant items")
+        else:
+            vector_weight = 0.5
+            graph_weight = 0.5
 
         # Fuse results
         fused_results = self._fuse_results(
@@ -239,19 +253,79 @@ class HybridRetriever:
                     )
                     results.extend(chain_results)
 
+        # Check for semester-specific queries
+        query_lower = query.lower()
+        semester_keywords = ["semester", "sem"]
+        if any(kw in query_lower for kw in semester_keywords):
+            # Extract semester identifier
+            import re
+            # Match patterns like "semester 1", "semester I", "first semester", etc.
+            # Map number to Roman numerals
+            num_to_roman = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII"}
+            
+            sem_identifier = None
+            
+            # Try Roman numerals (semester i, semester ii, etc.)
+            match = re.search(r'semester\s*(i+|ii+|iii+|iv+|v+|vi+|vii+|viii+)', query_lower)
+            if match:
+                sem_identifier = f"Semester {match.group(1).upper()}"
+            
+            # Try Arabic numbers (semester 1, semester 2, etc.)
+            if not sem_identifier:
+                match = re.search(r'semester\s*(\d+)', query_lower)
+                if match:
+                    num = int(match.group(1))
+                    if num in num_to_roman:
+                        sem_identifier = f"Semester {num_to_roman[num]}"
+            
+            # Try word forms (first semester, second semester, etc.)
+            if not sem_identifier:
+                word_to_num = {"first": 1, "second": 2, "third": 3, "fourth": 4, 
+                              "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8}
+                for word, num in word_to_num.items():
+                    if f"{word} semester" in query_lower:
+                        sem_identifier = f"Semester {num_to_roman[num]}"
+                        break
+            
+            if sem_identifier:
+                # Search for courses in this semester
+                semester_results = self.graph.search_courses_by_semester(
+                    sem_identifier,
+                    limit=15
+                )
+                results.extend(semester_results)
+                logger.info(f"Found {len(semester_results)} courses for semester: {sem_identifier}")
+
         # For all other query types: try intelligent keyword extraction
-        else:
+        if not results:  # Only do keyword search if we didn't find specific results above
             # Extract meaningful keywords from query
+            # Refined stop words - removed generic nouns (course, program) that might be meaningful
             stop_words = {"tell", "me", "about", "what", "is", "the", "a", "an", "are",
                          "how", "does", "do", "can", "you", "explain", "describe", "show",
-                         "give", "provide", "find", "get", "help", "with", "for", "in", "on"}
+                         "give", "provide", "find", "get", "help", "with", "for", "in", "on",
+                         "many", "much", "and", "or", "as", "there", "of", "to", "from"}
 
             # Split query into words and filter out stop words
             words = query.lower().split()
-            keywords = [w.strip('?.,!') for w in words if w not in stop_words and len(w) > 2]
+            # Remove stop words only, no length restriction
+            keywords = [w.strip('?.,!') for w in words if w not in stop_words]
 
-            # Try searching with each keyword
-            for keyword in keywords[:3]:  # Limit to first 3 meaningful keywords
+            # Try to detect multi-word entities (e.g., "MBA Tech", "Computer Science")
+            # Look for common program patterns
+            multi_word_entities = []
+            for i in range(len(keywords) - 1):
+                # Check for common program patterns: "MBA Tech", "B.Tech", "M.Tech"
+                if keywords[i] in ['mba', 'mca', 'tech', 'b.tech', 'm.tech', 'computer', 'civil', 'mechanical', 'electronics']:
+                    combined = f"{keywords[i]} {keywords[i+1]}"
+                    multi_word_entities.append(combined)
+
+            # Combine multi-word entities with individual keywords
+            all_search_terms = multi_word_entities + keywords[:3]  # Prioritize multi-word, then individual
+            
+            logger.info(f"Extracted keywords for graph search: {all_search_terms[:5]}")
+
+            # Try searching with each keyword/phrase
+            for keyword in all_search_terms[:5]:  # Limit to first 5 meaningful terms
                 # Try course search
                 course_results = self.graph.search_course(
                     keyword,
@@ -268,6 +342,81 @@ class HybridRetriever:
                 results.extend(entity_results)
 
         return results[:top_k]
+
+    def _filter_vector_results(
+        self,
+        vector_results: List[RetrievalResult],
+        query: str,
+        graph_results: List[RetrievalResult]
+    ) -> List[RetrievalResult]:
+        """
+        Filter vector results to keep only those relevant to the query.
+        When graph has strong matches, remove vector results that don't mention key terms.
+
+        Args:
+            vector_results: Results from vector search
+            query: Original query
+            graph_results: Results from graph (to extract key entities)
+
+        Returns:
+            Filtered vector results
+        """
+        # Extract key terms from query and graph results
+        query_lower = query.lower()
+        key_terms = set()
+        
+        # Get terms from query (excluding stop words)
+        stop_words = {"tell", "me", "about", "what", "is", "the", "a", "an", "are",
+                     "how", "does", "do", "can", "you", "explain", "describe", "show",
+                     "give", "provide", "find", "get", "help", "with", "for", "in", "on",
+                     "many", "much", "and", "or", "as", "subject", "subjects", "course",
+                     "courses", "program", "programs"}
+        
+        for word in query_lower.split():
+            word = word.strip('?.,!')
+            if word not in stop_words and len(word) > 3:
+                key_terms.add(word)
+        
+        # Get course names from graph results (these are the entities we found)
+        for result in graph_results[:5]:  # Top 5 graph results
+            if result.metadata.get('entity_type') == 'Course':
+                course_name = result.metadata.get('course_name', '')
+                if course_name:
+                    # Add each word from course name
+                    for word in course_name.lower().split():
+                        if len(word) > 3:
+                            key_terms.add(word)
+        
+        logger.info(f"Key terms for filtering: {list(key_terms)[:5]}")
+        
+        # Filter vector results: keep only if content mentions at least one key term
+        filtered = []
+        for result in vector_results:
+            content_lower = result.content.lower()
+            
+            # For table results, be more strict - they often list many courses
+            # Only keep if they're focused on the key term (appears multiple times or in title)
+            is_table = result.metadata.get('chunk_type') == 'table'
+            
+            if is_table:
+                # Count how many times key terms appear
+                term_count = sum(content_lower.count(term) for term in key_terms)
+                
+                # Only keep table if:
+                # 1. Key term appears at least 3 times (focused on that topic), OR
+                # 2. It's a small table (< 500 chars) mentioning the term
+                if term_count >= 3 or (len(result.content) < 500 and term_count > 0):
+                    filtered.append(result)
+                else:
+                    logger.debug(f"Filtered out table (not focused enough): {result.content[:50]}...")
+            else:
+                # For text results, keep if any key term appears
+                if any(term in content_lower for term in key_terms):
+                    filtered.append(result)
+                else:
+                    logger.debug(f"Filtered out vector result (no key terms): {result.content[:50]}...")
+        
+        return filtered
 
     def _fuse_results(
         self,
@@ -371,7 +520,7 @@ class HybridRetriever:
             graph_results = self._retrieve_graph(query, intent, top_k=10)
 
         # Fuse and deduplicate
-        fused = self._fuse_results(vector_results, graph_results, 0.6, 0.4)
+        fused = self._fuse_results(vector_results, graph_results, 0.5, 0.5)  # Balanced weights
         deduplicated = self._deduplicate(fused)
 
         return deduplicated[:top_k], intent

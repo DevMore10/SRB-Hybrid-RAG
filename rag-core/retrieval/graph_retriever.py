@@ -59,6 +59,7 @@ class GraphRetriever:
     ) -> List[RetrievalResult]:
         """
         Search for a specific course and its related entities.
+        Aggregates all programs offering each unique course.
 
         Args:
             course_code: Course code (e.g., "COMP 6721") or course name (e.g., "Calculus")
@@ -66,26 +67,28 @@ class GraphRetriever:
             include_offerings: Include course offerings
 
         Returns:
-            List of graph retrieval results
+            List of graph retrieval results (one per unique course name with all programs)
         """
         with self.driver.session(database=self.database) as session:
-            # Updated for Hybrid builder schema
+            # Updated for Hybrid builder schema - get ALL matching courses with their programs
+            # Note: Courses use PART_OF relationship to Programs, not BELONGS_TO
             query = """
             MATCH (c:Course)
             WHERE c.code = $course_code OR toLower(c.name) CONTAINS toLower($course_code)
             OPTIONAL MATCH (c)-[:PREREQUISITE]->(prereq:Course)
-            OPTIONAL MATCH (c)-[:BELONGS_TO]->(program:Program)
+            OPTIONAL MATCH (c)-[:PART_OF]->(program:Program)
             OPTIONAL MATCH (program)-[:PART_OF]->(dept:Department)
             OPTIONAL MATCH (c)-[:COVERS_TOPIC]->(topic:Topic)
             OPTIONAL MATCH (c)-[:RELATED_TO]->(related:Course)
+            OPTIONAL MATCH (c)-[:IN_SEMESTER]->(semester:Semester)
 
             RETURN c,
                    collect(DISTINCT prereq) as prerequisites,
                    collect(DISTINCT program) as programs,
                    collect(DISTINCT dept) as departments,
                    collect(DISTINCT topic) as topics,
-                   collect(DISTINCT related) as related_courses
-            LIMIT 5
+                   collect(DISTINCT related) as related_courses,
+                   collect(DISTINCT semester) as semesters
             """
 
             result = session.run(query, course_code=course_code)
@@ -94,33 +97,79 @@ class GraphRetriever:
             if not records:
                 return []
 
-            results = []
-
-            # Process all matching courses (may be multiple)
+            # Group courses by name to aggregate all programs
+            course_map = {}  # {course_name: {course_data, all_programs, all_depts, etc}}
+            
             for record in records:
-                # Main course info
                 course = record["c"]
+                course_name = course.get("name", "")
+                
+                if not course_name:
+                    continue
+                
+                # Initialize or update course entry
+                if course_name not in course_map:
+                    course_map[course_name] = {
+                        "course": course,
+                        "programs": set(),
+                        "departments": set(),
+                        "topics": set(),
+                        "prerequisites": set(),
+                        "related_courses": set()
+                    }
+                
+                # Aggregate all programs, depts, topics across all instances of this course
+                entry = course_map[course_name]
+                
+                for prog in record.get("programs", []):
+                    if prog:
+                        entry["programs"].add(prog.get("name", ""))
+                
+                for dept in record.get("departments", []):
+                    if dept:
+                        entry["departments"].add(dept.get("name", ""))
+                
+                for topic in record.get("topics", []):
+                    if topic:
+                        entry["topics"].add(topic.get("name", ""))
+                
+                for prereq in record.get("prerequisites", []):
+                    if prereq:
+                        entry["prerequisites"].add(prereq.get("name", ""))
+                
+                for related in record.get("related_courses", []):
+                    if related:
+                        entry["related_courses"].add(related.get("name", ""))
+            
+            # Now create results from aggregated data
+            results = []
+            
+            for course_name, entry in course_map.items():
+                course = entry["course"]
                 content = self._format_course(course)
                 course_id = course.get('code') or course.get('id') or course.get('name')
 
-                # Add program and department context to main course
-                programs = record.get("programs", [])
-                depts = record.get("departments", [])
-                topics = record.get("topics", [])
-                
+                course = entry["course"]
+                content = self._format_course(course)
+                course_id = course.get('code') or course.get('id') or course.get('name')
+
+                # Add aggregated program and department context
                 context_parts = []
-                if programs:
-                    prog_names = [p.get("name", "") for p in programs if p]
+                if entry["programs"]:
+                    # Remove empty strings and sort
+                    prog_names = sorted([p for p in entry["programs"] if p])
                     if prog_names:
                         context_parts.append(f"Programs: {', '.join(prog_names)}")
-                if depts:
-                    dept_names = [d.get("name", "") for d in depts if d]
+                
+                if entry["departments"]:
+                    dept_names = sorted([d for d in entry["departments"] if d])
                     if dept_names:
                         context_parts.append(f"Departments: {', '.join(dept_names)}")
-                if topics:
-                    topic_names = [t.get("name", "") for t in topics if t]
+                
+                if entry["topics"]:
+                    topic_names = sorted([t for t in entry["topics"] if t])[:5]  # Limit to 5
                     if topic_names:
-                        context_parts.append(f"Topics: {', '.join(topic_names[:5])}")  # Limit to 5 topics
+                        context_parts.append(f"Topics: {', '.join(topic_names)}")
                 
                 if context_parts:
                     content += "\n" + " | ".join(context_parts)
@@ -133,44 +182,41 @@ class GraphRetriever:
                         "entity_type": "Course",
                         "course_code": course.get("code", ""),
                         "course_name": course.get("name", ""),
-                        "page_number": course.get("page_number")
+                        "page_number": course.get("page_number"),
+                        "programs": list(entry["programs"]),
+                        "departments": list(entry["departments"])
                     },
                     source="graph"
                 ))
 
                 # Prerequisites
-                if include_prerequisites and record["prerequisites"]:
-                    for prereq in record["prerequisites"]:
-                        if prereq:  # Check if not None
-                            content = f"Prerequisite: {self._format_course(prereq)}"
-                            prereq_id = prereq.get('code') or prereq.get('id') or prereq.get('name')
+                if include_prerequisites and entry["prerequisites"]:
+                    for prereq_name in sorted(entry["prerequisites"]):
+                        if prereq_name:
                             results.append(RetrievalResult(
-                                chunk_id=f"graph_prereq_{hash(prereq_id)}",
-                                content=content,
+                                chunk_id=f"graph_prereq_{hash(prereq_name)}",
+                                content=f"Prerequisite for {course_name}: {prereq_name}",
                                 score=0.9,
                                 metadata={
                                     "entity_type": "Prerequisite",
-                                    "course_code": prereq.get("code", ""),
-                                    "for_course": course.get("code", ""),
-                                    "page_number": prereq.get("page_number")
+                                    "prerequisite_name": prereq_name,
+                                    "for_course": course_name
                                 },
                                 source="graph"
                             ))
 
-                # Related courses (from RELATED_TO relationships)
-                if record.get("related_courses"):
-                    for related in record["related_courses"]:
-                        if related:
-                            content = f"Related Course: {self._format_course(related)}"
-                            related_id = related.get('code') or related.get('id') or related.get('name')
+                # Related courses
+                if entry["related_courses"]:
+                    for related_name in sorted(entry["related_courses"]):
+                        if related_name:
                             results.append(RetrievalResult(
-                                chunk_id=f"graph_related_{hash(related_id)}",
-                                content=content,
+                                chunk_id=f"graph_related_{hash(related_name)}",
+                                content=f"Related to {course_name}: {related_name}",
                                 score=0.85,
                                 metadata={
                                     "entity_type": "RelatedCourse",
-                                    "course_code": related.get("code", ""),
-                                    "related_to": course.get("code", "")
+                                    "related_name": related_name,
+                                    "related_to": course_name
                                 },
                                 source="graph"
                             ))
@@ -196,7 +242,7 @@ class GraphRetriever:
             query = """
             MATCH (p:Program)
             WHERE p.name CONTAINS $program_name OR p.code CONTAINS $program_name
-            OPTIONAL MATCH (c:Course)-[:BELONGS_TO]->(p)
+            OPTIONAL MATCH (c:Course)-[:PART_OF]->(p)
 
             RETURN p, collect(DISTINCT c) as courses
             LIMIT 5
@@ -302,13 +348,14 @@ class GraphRetriever:
                          If None, searches all types
 
         Returns:
-            List of matching entities
+            List of matching entities (deduplicated by name for Courses)
         """
         if entity_types is None:
             # Updated for Hybrid builder schema (Topic instead of CourseOffering)
             entity_types = ["Course", "Program", "Department", "Topic", "Policy", "Location", "Committee", "Scholarship"]
 
         results_list = []
+        seen_course_names = set()  # Track seen course names to avoid duplicates
 
         with self.driver.session(database=self.database) as session:
             for entity_type in entity_types:
@@ -320,7 +367,7 @@ class GraphRetriever:
                        OR toLower(e.code) CONTAINS toLower($entity_name)
                        OR toLower(e.id) CONTAINS toLower($entity_name)
                     RETURN e
-                    LIMIT 5
+                    LIMIT 10
                     """
                 else:
                     # Other entities typically just have 'name' property
@@ -336,6 +383,13 @@ class GraphRetriever:
 
                 for record in records:
                     entity = record["e"]
+                    
+                    # For Courses, deduplicate by name (skip if we've seen this course name)
+                    if entity_type == "Course":
+                        course_name = entity.get("name", "").lower()
+                        if course_name in seen_course_names:
+                            continue  # Skip duplicate course
+                        seen_course_names.add(course_name)
 
                     # Format based on entity type
                     if entity_type == "Course":
@@ -363,6 +417,53 @@ class GraphRetriever:
                     ))
 
         return results_list
+
+    def search_courses_by_semester(
+        self,
+        semester_name: str,
+        limit: int = 20
+    ) -> List[RetrievalResult]:
+        """
+        Search for courses offered in a specific semester.
+
+        Args:
+            semester_name: Semester name (e.g., "Semester I", "First Year Semester I")
+            limit: Maximum number of courses to return
+
+        Returns:
+            List of courses in that semester
+        """
+        with self.driver.session(database=self.database) as session:
+            query = """
+            MATCH (c:Course)-[:IN_SEMESTER]->(s:Semester)
+            WHERE toLower(s.name) CONTAINS toLower($semester_name)
+               OR toLower(s.id) CONTAINS toLower($semester_name)
+            RETURN c, s.name as semester_name
+            LIMIT $limit
+            """
+
+            results_list = []
+            records = session.run(query, semester_name=semester_name, limit=limit)
+
+            for record in records:
+                course = record["c"]
+                semester = record["semester_name"]
+
+                content = f"{self._format_course(course)} [In {semester}]"
+                results_list.append(RetrievalResult(
+                    chunk_id=f"graph_semester_course_{hash(course.get('name', course.element_id))}",
+                    content=content,
+                    score=1.0,
+                    metadata={
+                        "entity_type": "Course",
+                        "course_name": course.get("name", ""),
+                        "semester": semester,
+                        "credits": course.get("credits")
+                    },
+                    source="graph"
+                ))
+
+            return results_list
 
     def _format_course(self, course) -> str:
         """Format course node as readable text"""
