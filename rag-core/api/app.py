@@ -16,9 +16,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from dotenv import load_dotenv
 from loguru import logger
+import json
 
 from api.models import (
     QueryRequest, QueryResponse,
@@ -320,6 +321,114 @@ async def chat(request: ChatRequest):
     except Exception as e:
         logger.error(f"Error processing chat: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# Streaming chat endpoint
+@app.post("/chat/stream", tags=["Chat"])
+async def chat_stream(request: ChatRequest):
+    """
+    Conversational chat endpoint with streaming (stateful).
+
+    Streams the response token by token for a better user experience.
+    Returns Server-Sent Events (SSE) format.
+
+    Example:
+    ```json
+    {
+        "session_id": "user123",
+        "query": "Tell me more about that",
+        "include_sources": true,
+        "include_confidence": true
+    }
+    ```
+    """
+    
+    async def event_generator():
+        start = time.time()
+        full_answer = ""
+        
+        try:
+            # Get or create session
+            session_id = request.session_id
+            
+            if session_id is None:
+                session_id = session_manager.create_session()
+                logger.info(f"Created new session: {session_id}")
+            else:
+                # Check if session exists
+                rag = session_manager.get_session(session_id)
+                if rag is None:
+                    session_id = session_manager.create_session(session_id)
+                    logger.info(f"Recreated session: {session_id}")
+            
+            # Get RAG instance
+            rag = session_manager.get_session(session_id)
+            
+            # Reset conversation if requested
+            if request.reset_conversation:
+                rag.reset_conversation()
+                logger.info(f"Reset conversation for session: {session_id}")
+            
+            # Send session ID first
+            yield f"data: {json.dumps({'type': 'session', 'session_id': session_id})}\n\n"
+            
+            # Execute retrieval phase (non-streaming)
+            result = rag.query(request.query, verbose=False)
+            
+            # Send sources first
+            if request.include_sources and result.get("sources"):
+                sources_data = {
+                    'type': 'sources',
+                    'sources': result["sources"]
+                }
+                yield f"data: {json.dumps(sources_data)}\n\n"
+            
+            # Now stream the answer word by word for better UX
+            answer = result.get("answer", "")
+            words = answer.split()
+            
+            for i, word in enumerate(words):
+                chunk_data = {
+                    'type': 'content',
+                    'content': word + (' ' if i < len(words) - 1 else '')
+                }
+                yield f"data: {json.dumps(chunk_data)}\n\n"
+                # Small delay for smooth streaming effect
+                import asyncio
+                await asyncio.sleep(0.06)
+            
+            # Send confidence if requested
+            if request.include_confidence and result.get("confidence"):
+                confidence_data = {
+                    'type': 'confidence',
+                    'confidence': result["confidence"]
+                }
+                yield f"data: {json.dumps(confidence_data)}\n\n"
+            
+            # Send completion
+            completion_data = {
+                'type': 'done',
+                'processing_time_ms': int((time.time() - start) * 1000)
+            }
+            yield f"data: {json.dumps(completion_data)}\n\n"
+            
+        except Exception as e:
+            logger.error(f"Error in streaming: {e}")
+            error_data = {
+                'type': 'error',
+                'error': str(e)
+            }
+            yield f"data: {json.dumps(error_data)}\n\n"
+    
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+    )
 
 
 # Session management endpoints

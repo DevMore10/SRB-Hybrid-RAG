@@ -1,17 +1,22 @@
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Send, Loader2 } from "lucide-react";
 import Image from "next/image";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { api, type ChatMessage, type ChatResponse } from "@/lib/api";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 function ChatInterface() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q");
+  const router = useRouter();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -19,24 +24,69 @@ function ChatInterface() {
   const [sessionId] = useState(() => `user_${Date.now()}`);
   const [currentResponse, setCurrentResponse] = useState<ChatResponse | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [hasInitialized, setHasInitialized] = useState(false);
+  const [streamingContent, setStreamingContent] = useState<string>("");
+  // Guards to prevent duplicate sends (StrictMode double-mount, rapid double submit)
+  const sendingRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+  // Best-effort markdown normalization to turn inline bullets into real lists
+  const normalizeMarkdown = (text: string) => {
+    let t = text;
+    // Turn inline bullets like "...: * Item one. * Item two." into real markdown bullets
+    t = t.replace(/(^|[\.:;\]\)])\s*\*\s+/g, "$1\n\n- ");
+    // Also support middle-dot bullets " • " if present
+    t = t.replace(/(^|[\.:;\]\)])\s*•\s+/g, "$1\n\n- ");
+    // Collapse excessive blank lines
+    t = t.replace(/\n{3,}/g, "\n\n");
+
+    // Within list items, format `Label: Explanation` as **Label**: _Explanation_
+    // Be strict about capturing a single list item per line so we can trim the explanation
+    t = t.replace(/^(\s*[-*]\s*)([^:\n]+):\s*(.+)$/gm, (_m, bullet: string, label: string, expl: string) => {
+      const trimmedLabel = label.trim();
+      const trimmedExpl = expl.replace(/^\s+|\s+$/g, ""); // robust trim, including exotic whitespace
+      const safeLabel = /\*\*/.test(trimmedLabel) ? trimmedLabel : `**${trimmedLabel}**`;
+      // Use asterisks for emphasis to avoid older underscore edge-cases
+      const italicExpl = `_${trimmedExpl}_`;
+      return `${bullet}${safeLabel}: ${italicExpl}`;
+    });
+
+    // Guard: if someone accidentally produced `_ text_` with a leading space, fix it
+    t = t.replace(/_\s+/g, "_");
+    // Guard: if someone produced `\s+_/` at the end, fix trailing space before the closer
+    t = t.replace(/\s+_(?=[^_]*$)/gm, "_");
+
+    return t.trim();
+  };
 
   useEffect(() => {
-    if (initialQuery) {
-      handleSend(initialQuery);
-    }
+    scrollToBottom();
+  }, [messages, streamingContent]);
+
+  useEffect(() => {
+    if (!initialQuery) return;
+
+    // Use sessionStorage to ensure we only process a given initial query once per session
+    const initKey = `chat_init_${sessionId}_${initialQuery}`;
+    if (sessionStorage.getItem(initKey)) return;
+
+    sessionStorage.setItem(initKey, "1");
+    setHasInitialized(true);
+    // Fire and forget
+    handleSend(initialQuery);
+    // Remove the ?q= param to avoid re-trigger on future mounts
+    router.replace("/chat");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery]);
 
   const handleSend = async (query?: string) => {
     const messageText = query || input.trim();
     if (!messageText) return;
+    if (sendingRef.current) return; // prevent re-entrancy
+    sendingRef.current = true;
 
     // Add user message
     const userMessage: ChatMessage = {
@@ -46,22 +96,82 @@ function ChatInterface() {
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+    setStreamingContent("");
 
     try {
-      const response = await api.chat({
-        session_id: sessionId,
-        query: messageText,
-        include_sources: true,
-        include_confidence: true,
+      // Use streaming endpoint
+      console.log("Calling streaming endpoint:", `${API_BASE_URL}/chat/stream`);
+      const response = await fetch(`${API_BASE_URL}/chat/stream`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          query: messageText,
+          include_sources: true,
+          include_confidence: true,
+        }),
       });
 
-      // Add assistant message
-      const assistantMessage: ChatMessage = {
-        role: "assistant",
-        content: response.answer,
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-      setCurrentResponse(response);
+      console.log("Response status:", response.status, response.ok);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch stream: ${response.status}`);
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedContent = "";
+      let tempResponse: any = { sources: [], confidence: null };
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value);
+          const lines = chunk.split("\n");
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                console.log("Received data:", data.type, data);
+
+                if (data.type === "content") {
+                  accumulatedContent += data.content;
+                  setStreamingContent(normalizeMarkdown(accumulatedContent));
+                } else if (data.type === "sources") {
+                  tempResponse.sources = data.sources;
+                  console.log("Got sources:", data.sources.length);
+                } else if (data.type === "confidence") {
+                  tempResponse.confidence = data.confidence;
+                } else if (data.type === "done") {
+                  console.log("Stream complete, accumulated:", accumulatedContent.length, "chars");
+                  // Final message
+                  const finalText = normalizeMarkdown(accumulatedContent);
+                  const assistantMessage: ChatMessage = {
+                    role: "assistant",
+                    content: finalText,
+                  };
+                  setMessages((prev) => [...prev, assistantMessage]);
+                  setStreamingContent("");
+                  setCurrentResponse({
+                    session_id: sessionId,
+                    answer: finalText,
+                    ...tempResponse,
+                  });
+                } else if (data.type === "error") {
+                  throw new Error(data.error);
+                }
+              } catch (parseError) {
+                console.error("Failed to parse SSE data:", line, parseError);
+              }
+            }
+          }
+        }
+      }
     } catch (error) {
       console.error("Error:", error);
       const errorMessage: ChatMessage = {
@@ -69,8 +179,10 @@ function ChatInterface() {
         content: "Sorry, I encountered an error. Please try again.",
       };
       setMessages((prev) => [...prev, errorMessage]);
+      setStreamingContent("");
     } finally {
       setIsLoading(false);
+      sendingRef.current = false;
     }
   };
 
@@ -129,15 +241,183 @@ function ChatInterface() {
                     key={idx}
                     className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[80%] rounded-lg px-4 py-3 ${
+                      className={`max-w-[85%] rounded-lg px-5 py-4 ${
                         message.role === "user"
                           ? "bg-white/10 text-white border border-white/20"
                           : "bg-black/40 text-gray-100 border border-white/10"
                       }`}>
-                      <p className="whitespace-pre-wrap">{message.content}</p>
+                      {message.role === "user" ? (
+                        <p className="text-base leading-relaxed whitespace-pre-wrap">
+                          {message.content}
+                        </p>
+                      ) : (
+                        <div className="prose prose-invert max-w-none">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              // Headers with better hierarchy
+                              h1: ({ node, ...props }: any) => (
+                                <h1
+                                  className="text-2xl font-bold text-white mb-4 mt-2 border-b border-white/20 pb-2"
+                                  {...props}
+                                />
+                              ),
+                              h2: ({ node, ...props }: any) => (
+                                <h2
+                                  className="text-xl font-bold text-white mb-3 mt-4"
+                                  {...props}
+                                />
+                              ),
+                              h3: ({ node, ...props }: any) => (
+                                <h3
+                                  className="text-lg font-semibold text-white mb-2 mt-3"
+                                  {...props}
+                                />
+                              ),
+                              h4: ({ node, ...props }: any) => (
+                                <h4
+                                  className="text-base font-semibold text-gray-200 mb-2 mt-2"
+                                  {...props}
+                                />
+                              ),
+                              // Paragraphs with better spacing
+                              p: ({ node, ...props }: any) => (
+                                <p
+                                  className="text-gray-200 mb-3 leading-relaxed text-[15px]"
+                                  {...props}
+                                />
+                              ),
+                              // Lists with better styling
+                              ul: ({ node, ...props }: any) => (
+                                <ul
+                                  className="list-none space-y-2 mb-4 ml-1"
+                                  {...props}
+                                />
+                              ),
+                              ol: ({ node, ...props }: any) => (
+                                <ol
+                                  className="list-decimal list-outside space-y-2 mb-4 ml-6"
+                                  {...props}
+                                />
+                              ),
+                              li: ({ node, children, ...props }: any) => (
+                                <li
+                                  className="text-gray-200 leading-relaxed text-[15px] pl-0"
+                                  {...props}>
+                                  <span className="inline-flex items-start">
+                                    <span className="text-white/70 mr-2 mt-1">•</span>
+                                    <span className="flex-1">{children}</span>
+                                  </span>
+                                </li>
+                              ),
+                              // Strong/bold with better contrast
+                              strong: ({ node, ...props }: any) => (
+                                <strong
+                                  className="font-bold text-white"
+                                  {...props}
+                                />
+                              ),
+                              // Inline code
+                              code: ({ node, className, children, ...props }: any) => {
+                                const isInline = !className?.includes("language-");
+                                return isInline ? (
+                                  <code
+                                    className="bg-white/15 px-1.5 py-0.5 rounded text-white/90 font-mono text-sm"
+                                    {...props}>
+                                    {children}
+                                  </code>
+                                ) : (
+                                  <code
+                                    className="block bg-white/10 p-3 rounded-lg text-gray-200 my-3 font-mono text-sm leading-relaxed overflow-x-auto"
+                                    {...props}>
+                                    {children}
+                                  </code>
+                                );
+                              },
+                              // Links
+                              a: ({ node, ...props }: any) => (
+                                <a
+                                  className="text-white underline underline-offset-2 decoration-white/50 hover:decoration-white"
+                                  {...props}
+                                />
+                              ),
+                              // Blockquotes
+                              blockquote: ({ node, ...props }: any) => (
+                                <blockquote
+                                  className="border-l-4 border-white/20 pl-4 py-2 my-3 italic text-gray-300 bg-white/5"
+                                  {...props}
+                                />
+                              ),
+                              // Tables
+                              table: ({ node, ...props }: any) => (
+                                <div className="overflow-x-auto my-4">
+                                  <table className="min-w-full border border-white/20 text-sm" {...props} />
+                                </div>
+                              ),
+                              thead: ({ node, ...props }: any) => (
+                                <thead className="bg-white/10" {...props} />
+                              ),
+                              th: ({ node, ...props }: any) => (
+                                <th className="border border-white/20 px-3 py-2 text-left font-semibold text-white" {...props} />
+                              ),
+                              td: ({ node, ...props }: any) => (
+                                <td className="border border-white/20 px-3 py-2 text-gray-200" {...props} />
+                              ),
+                              // Horizontal rule
+                              hr: ({ node, ...props }: any) => (
+                                <hr className="my-4 border-white/20" {...props} />
+                              ),
+                            }}>
+                            {message.content}
+                          </ReactMarkdown>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
+
+                {/* Streaming message */}
+                {streamingContent && (
+                  <div className="flex justify-start">
+                    <div className="max-w-[85%] rounded-lg px-5 py-4 bg-black/40 text-gray-100 border border-white/10">
+                      <div className="prose prose-invert max-w-none">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            h1: ({ node, ...props }: any) => <h1 className="text-2xl font-bold text-white mb-4 mt-2 border-b border-white/20 pb-2" {...props} />,
+                            h2: ({ node, ...props }: any) => <h2 className="text-xl font-bold text-white mb-3 mt-4" {...props} />,
+                            h3: ({ node, ...props }: any) => <h3 className="text-lg font-semibold text-white mb-2 mt-3" {...props} />,
+                            h4: ({ node, ...props }: any) => <h4 className="text-base font-semibold text-gray-200 mb-2 mt-2" {...props} />,
+                            p: ({ node, ...props }: any) => <p className="text-gray-200 mb-3 leading-relaxed text-[15px]" {...props} />,
+                            ul: ({ node, ...props }: any) => <ul className="list-none space-y-2 mb-4 ml-1" {...props} />,
+                            ol: ({ node, ...props }: any) => <ol className="list-decimal list-outside space-y-2 mb-4 ml-6" {...props} />,
+                            li: ({ node, children, ...props }: any) => (
+                              <li className="text-gray-200 leading-relaxed text-[15px] pl-0" {...props}>
+                                <span className="inline-flex items-start">
+                                  <span className="text-white/70 mr-2 mt-1">•</span>
+                                  <span className="flex-1">{children}</span>
+                                </span>
+                              </li>
+                            ),
+                            strong: ({ node, ...props }: any) => <strong className="font-bold text-white" {...props} />,
+                            code: ({ node, className, children, ...props }: any) => {
+                              const isInline = !className?.includes("language-");
+                              return isInline ? (
+                                <code className="bg-white/15 px-1.5 py-0.5 rounded text-white/90 font-mono text-sm" {...props}>{children}</code>
+                              ) : (
+                                <code className="block bg-white/10 p-3 rounded-lg text-gray-200 my-3 font-mono text-sm leading-relaxed overflow-x-auto" {...props}>{children}</code>
+                              );
+                            },
+                            a: ({ node, ...props }: any) => <a className="text-white underline underline-offset-2 decoration-white/50 hover:decoration-white" {...props} />,
+                          }}
+                        >
+                          {streamingContent}
+                        </ReactMarkdown>
+                        <span className="inline-block w-1.5 h-1.5 bg-white/80 rounded-full animate-pulse ml-1 align-baseline"></span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {isLoading && (
                   <div className="flex justify-start">
