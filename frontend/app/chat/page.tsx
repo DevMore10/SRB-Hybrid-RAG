@@ -42,23 +42,15 @@ function ChatInterface() {
     t = t.replace(/(^|[\.:;\]\)])\s*•\s+/g, "$1\n\n- ");
     // Collapse excessive blank lines
     t = t.replace(/\n{3,}/g, "\n\n");
-
-    // Within list items, format `Label: Explanation` as **Label**: _Explanation_
-    // Be strict about capturing a single list item per line so we can trim the explanation
-    t = t.replace(/^(\s*[-*]\s*)([^:\n]+):\s*(.+)$/gm, (_m, bullet: string, label: string, expl: string) => {
-      const trimmedLabel = label.trim();
-      const trimmedExpl = expl.replace(/^\s+|\s+$/g, ""); // robust trim, including exotic whitespace
-      const safeLabel = /\*\*/.test(trimmedLabel) ? trimmedLabel : `**${trimmedLabel}**`;
-      // Use asterisks for emphasis to avoid older underscore edge-cases
-      const italicExpl = `_${trimmedExpl}_`;
-      return `${bullet}${safeLabel}: ${italicExpl}`;
-    });
-
-    // Guard: if someone accidentally produced `_ text_` with a leading space, fix it
-    t = t.replace(/_\s+/g, "_");
-    // Guard: if someone produced `\s+_/` at the end, fix trailing space before the closer
-    t = t.replace(/\s+_(?=[^_]*$)/gm, "_");
-
+    // Within list items, format `Label: Explanation` as **Label:** _Explanation_
+    t = t.replace(
+      /^(\s*-\s*)([^:\n]+):\s*(.+)$/gm,
+      (_m, bullet: string, label: string, expl: string) => {
+        const safeLabel = /\*\*/.test(label) ? label.trim() : `**${label.trim()}**`;
+        const safeExpl = `_${expl.trim()}_`;
+        return `${bullet}${safeLabel}: ${safeExpl}`;
+      }
+    );
     return t.trim();
   };
 
@@ -351,21 +343,36 @@ function ChatInterface() {
                               // Tables
                               table: ({ node, ...props }: any) => (
                                 <div className="overflow-x-auto my-4">
-                                  <table className="min-w-full border border-white/20 text-sm" {...props} />
+                                  <table
+                                    className="min-w-full border border-white/20 text-sm"
+                                    {...props}
+                                  />
                                 </div>
                               ),
                               thead: ({ node, ...props }: any) => (
-                                <thead className="bg-white/10" {...props} />
+                                <thead
+                                  className="bg-white/10"
+                                  {...props}
+                                />
                               ),
                               th: ({ node, ...props }: any) => (
-                                <th className="border border-white/20 px-3 py-2 text-left font-semibold text-white" {...props} />
+                                <th
+                                  className="border border-white/20 px-3 py-2 text-left font-semibold text-white"
+                                  {...props}
+                                />
                               ),
                               td: ({ node, ...props }: any) => (
-                                <td className="border border-white/20 px-3 py-2 text-gray-200" {...props} />
+                                <td
+                                  className="border border-white/20 px-3 py-2 text-gray-200"
+                                  {...props}
+                                />
                               ),
                               // Horizontal rule
                               hr: ({ node, ...props }: any) => (
-                                <hr className="my-4 border-white/20" {...props} />
+                                <hr
+                                  className="my-4 border-white/20"
+                                  {...props}
+                                />
                               ),
                             }}>
                             {message.content}
@@ -384,33 +391,87 @@ function ChatInterface() {
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           components={{
-                            h1: ({ node, ...props }: any) => <h1 className="text-2xl font-bold text-white mb-4 mt-2 border-b border-white/20 pb-2" {...props} />,
-                            h2: ({ node, ...props }: any) => <h2 className="text-xl font-bold text-white mb-3 mt-4" {...props} />,
-                            h3: ({ node, ...props }: any) => <h3 className="text-lg font-semibold text-white mb-2 mt-3" {...props} />,
-                            h4: ({ node, ...props }: any) => <h4 className="text-base font-semibold text-gray-200 mb-2 mt-2" {...props} />,
-                            p: ({ node, ...props }: any) => <p className="text-gray-200 mb-3 leading-relaxed text-[15px]" {...props} />,
-                            ul: ({ node, ...props }: any) => <ul className="list-none space-y-2 mb-4 ml-1" {...props} />,
-                            ol: ({ node, ...props }: any) => <ol className="list-decimal list-outside space-y-2 mb-4 ml-6" {...props} />,
+                            h1: ({ node, ...props }: any) => (
+                              <h1
+                                className="text-2xl font-bold text-white mb-4 mt-2 border-b border-white/20 pb-2"
+                                {...props}
+                              />
+                            ),
+                            h2: ({ node, ...props }: any) => (
+                              <h2
+                                className="text-xl font-bold text-white mb-3 mt-4"
+                                {...props}
+                              />
+                            ),
+                            h3: ({ node, ...props }: any) => (
+                              <h3
+                                className="text-lg font-semibold text-white mb-2 mt-3"
+                                {...props}
+                              />
+                            ),
+                            h4: ({ node, ...props }: any) => (
+                              <h4
+                                className="text-base font-semibold text-gray-200 mb-2 mt-2"
+                                {...props}
+                              />
+                            ),
+                            p: ({ node, ...props }: any) => (
+                              <p
+                                className="text-gray-200 mb-3 leading-relaxed text-[15px]"
+                                {...props}
+                              />
+                            ),
+                            ul: ({ node, ...props }: any) => (
+                              <ul
+                                className="list-none space-y-2 mb-4 ml-1"
+                                {...props}
+                              />
+                            ),
+                            ol: ({ node, ...props }: any) => (
+                              <ol
+                                className="list-decimal list-outside space-y-2 mb-4 ml-6"
+                                {...props}
+                              />
+                            ),
                             li: ({ node, children, ...props }: any) => (
-                              <li className="text-gray-200 leading-relaxed text-[15px] pl-0" {...props}>
+                              <li
+                                className="text-gray-200 leading-relaxed text-[15px] pl-0"
+                                {...props}>
                                 <span className="inline-flex items-start">
                                   <span className="text-white/70 mr-2 mt-1">•</span>
                                   <span className="flex-1">{children}</span>
                                 </span>
                               </li>
                             ),
-                            strong: ({ node, ...props }: any) => <strong className="font-bold text-white" {...props} />,
+                            strong: ({ node, ...props }: any) => (
+                              <strong
+                                className="font-bold text-white"
+                                {...props}
+                              />
+                            ),
                             code: ({ node, className, children, ...props }: any) => {
                               const isInline = !className?.includes("language-");
                               return isInline ? (
-                                <code className="bg-white/15 px-1.5 py-0.5 rounded text-white/90 font-mono text-sm" {...props}>{children}</code>
+                                <code
+                                  className="bg-white/15 px-1.5 py-0.5 rounded text-white/90 font-mono text-sm"
+                                  {...props}>
+                                  {children}
+                                </code>
                               ) : (
-                                <code className="block bg-white/10 p-3 rounded-lg text-gray-200 my-3 font-mono text-sm leading-relaxed overflow-x-auto" {...props}>{children}</code>
+                                <code
+                                  className="block bg-white/10 p-3 rounded-lg text-gray-200 my-3 font-mono text-sm leading-relaxed overflow-x-auto"
+                                  {...props}>
+                                  {children}
+                                </code>
                               );
                             },
-                            a: ({ node, ...props }: any) => <a className="text-white underline underline-offset-2 decoration-white/50 hover:decoration-white" {...props} />,
-                          }}
-                        >
+                            a: ({ node, ...props }: any) => (
+                              <a
+                                className="text-white underline underline-offset-2 decoration-white/50 hover:decoration-white"
+                                {...props}
+                              />
+                            ),
+                          }}>
                           {streamingContent}
                         </ReactMarkdown>
                         <span className="inline-block w-1.5 h-1.5 bg-white/80 rounded-full animate-pulse ml-1 align-baseline"></span>
