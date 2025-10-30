@@ -11,9 +11,9 @@ class ModelConfig:
     """AI model configuration and version management."""
     
     # === Gemini Models ===
-    GEMINI_PRO = "gemini-exp-1206"           # Gemini 2.5 Pro (experimental)
-    GEMINI_FLASH = "gemini-2.0-flash-exp-1206"  # Gemini 2.0 Flash (latest)
-    GEMINI_FLASH_THINKING = "gemini-2.0-flash-thinking-exp-1219"  # With reasoning
+    GEMINI_PRO = "gemini-2.5-pro"           # Gemini 2.5 Pro (latest)
+    GEMINI_FLASH = "gemini-2.5-flash"  # Gemini 2.5 Flash (latest)
+    # GEMINI_FLASH_THINKING = "gemini-2.5-flash-thinking-latest"  # With reasoning
     
     # === Voyage Models ===
     VOYAGE_LARGE = "voyage-3-large"          # 1024 dimensions
@@ -139,7 +139,7 @@ MODEL_INFO = {
         "best_for": "Complex reasoning, graph building, analysis",
     },
     ModelConfig.GEMINI_FLASH: {
-        "name": "Gemini 2.0 Flash",
+        "name": "Gemini 2.5 Flash",
         "provider": "Google",
         "context_window": 1_000_000,
         "cost_per_1k_input": 0.0,  # Free tier available
