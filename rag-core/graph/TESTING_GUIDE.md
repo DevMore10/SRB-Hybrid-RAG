@@ -156,7 +156,7 @@ from utils.model_config import ModelConfig
 
 # Check what models are being used
 print(ModelConfig.get_graph_building_model())  # gemini-2.5-pro
-print(ModelConfig.get_rag_generation_model())  # gemini-2.0-flash-exp-1206
+print(ModelConfig.get_rag_generation_model())  # gemini-2.5-flash
 ```
 
 To change models, edit `utils/model_config.py` instead of hunting through code.

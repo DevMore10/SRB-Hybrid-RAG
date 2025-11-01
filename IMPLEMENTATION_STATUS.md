@@ -224,7 +224,7 @@ from utils.model_config import ModelConfig
 
 # Current settings
 ModelConfig.get_graph_building_model()   # gemini-2.5-pro
-ModelConfig.get_rag_generation_model()   # gemini-2.0-flash-exp-1206
+ModelConfig.get_rag_generation_model()   # gemini-2.5-flash
 ModelConfig.get_embedding_model()        # voyage-3-large
 ```
 

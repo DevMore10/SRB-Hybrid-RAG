@@ -35,7 +35,7 @@ It then provides precise answers with citations, drawing from a deep understandi
 The system follows a multi-stage process to transform a user's query into a comprehensive answer. The core of this process is a hybrid retrieval mechanism that combines the strengths of semantic search and structured graph traversal.
 
 ```
-User Query → Custom Workflow Orchestration → Hybrid Retrieval → Gemini 2.0 Pro → Answer
+User Query → Custom Workflow Orchestration → Hybrid Retrieval → Gemini 2.5 Pro → Answer
                 ↓                                  ↓
             [Classify → Embed]             [Vector Search (Qdrant)]
                                                   +
@@ -56,7 +56,7 @@ The architecture is built on a modern, robust stack of specialized tools, each c
 | **Vector DB**     | Qdrant Cloud           | Stores and efficiently searches 738 text/table vectors based on semantic similarity. |
 | **Graph DB**      | Neo4j AuraDB           | Stores 1,301 entities and 2,302 relationships to answer structural queries.          |
 | **Reranking**     | Jina Reranker v2       | Improves the quality of retrieved results by re-ordering them based on relevance.    |
-| **LLM**           | Gemini 2.0 Flash Exp   | Generates the final, human-readable answer based on the retrieved context.           |
+| **LLM**           | Gemini 2.5 Flash   | Generates the final, human-readable answer based on the retrieved context.           |
 | **Orchestration** | Custom Workflow        | Manages the end-to-end flow from query to response.                                  |
 | **Backend**       | FastAPI                | Provides a robust, high-performance API for the system.                              |
 | **Frontend**      | Next.js 15 + Bun       | Delivers a modern, real-time chat interface for user interaction.                    |
@@ -136,7 +136,7 @@ Retrieval is the heart of the RAG system. Instead of relying on a single method,
 
 Once the best possible context has been retrieved and ranked, the final step is to generate a human-readable answer.
 
-- **LLM:** The retrieved context, along with the original user query, is passed to Google's **Gemini 2.0 Flash Exp** model.
+- **LLM:** The retrieved context, along with the original user query, is passed to Google's **Gemini 2.5 Flash** model.
 - **Prompting:** A carefully crafted system prompt (defined in `generation/prompts.py`) instructs the LLM to act as a helpful assistant for the NMIMS SRB, to use only the provided context to formulate its answer, and to cite its sources.
 - **Response:** The LLM synthesizes the information and generates a coherent answer. The `generation/llm_client.py` handles the communication with the Gemini API.
 - **Source Attribution:** Crucially, the final response includes citations (like page numbers) that link back to the original source document, providing transparency and allowing users to verify the information.

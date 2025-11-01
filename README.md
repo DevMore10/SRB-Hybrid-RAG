@@ -43,7 +43,7 @@ User Query → LangGraph Orchestration → Hybrid Retrieval → Gemini 2.5 Pro �
 | **Vector DB**     | Qdrant Cloud           | ✅ 738 vectors stored           |
 | **Graph DB**      | Neo4j AuraDB           | ✅ 1,301 nodes, 10 entity types |
 | **Reranking**     | Jina Reranker v2       | ✅ Integrated                   |
-| **LLM**           | Gemini 2.0 Flash Exp   | ✅ Integrated                   |
+| **LLM**           | Gemini 2.5 Flash   | ✅ Integrated                   |
 | **Orchestration** | Custom Workflow        | ✅ Complete                     |
 | **Backend**       | FastAPI                | ✅ 8 endpoints operational      |
 | **Frontend**      | Next.js 15 + Bun       | ✅ Chat UI complete             |
@@ -188,7 +188,7 @@ srb-rag-project/
 │   │   └── reranker.py           ✅ Jina reranking
 │   │
 │   ├── generation/               📁 LLM response ✅ COMPLETE
-│   │   ├── llm_client.py         ✅ Gemini 2.0 Flash
+│   │   ├── llm_client.py         ✅ Gemini 2.5 Flash
 │   │   ├── prompts.py            ✅ System prompts
 │   │   ├── context_builder.py    ✅ Context formatting
 │   │   └── explainability.py     ✅ Confidence scoring
@@ -733,7 +733,7 @@ curl http://localhost:8000/health
 - ✅ Vector storage (Qdrant: 738 vectors)
 - ✅ Knowledge graph construction (Neo4j: 1,301 nodes, 10 entity types)
 - ✅ Hybrid retrieval system (Vector + Graph fusion)
-- ✅ Generation system (Gemini 2.0 Flash Exp)
+- ✅ Generation system (Gemini 2.5 Flash)
 - ✅ Custom workflow orchestration
 
 ### ✅ Phase 2: FastAPI Backend (Complete)
