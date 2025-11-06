@@ -43,7 +43,7 @@ User Query → LangGraph Orchestration → Hybrid Retrieval → Gemini 2.5 Pro �
 | **Vector DB**     | Qdrant Cloud           | ✅ 738 vectors stored           |
 | **Graph DB**      | Neo4j AuraDB           | ✅ 1,301 nodes, 10 entity types |
 | **Reranking**     | Jina Reranker v2       | ✅ Integrated                   |
-| **LLM**           | Gemini 2.5 Flash   | ✅ Integrated                   |
+| **LLM**           | Gemini 2.5 Flash       | ✅ Integrated                   |
 | **Orchestration** | Custom Workflow        | ✅ Complete                     |
 | **Backend**       | FastAPI                | ✅ 8 endpoints operational      |
 | **Frontend**      | Next.js 15 + Bun       | ✅ Chat UI complete             |

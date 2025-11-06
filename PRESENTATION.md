@@ -56,7 +56,7 @@ The architecture is built on a modern, robust stack of specialized tools, each c
 | **Vector DB**     | Qdrant Cloud           | Stores and efficiently searches 738 text/table vectors based on semantic similarity. |
 | **Graph DB**      | Neo4j AuraDB           | Stores 1,301 entities and 2,302 relationships to answer structural queries.          |
 | **Reranking**     | Jina Reranker v2       | Improves the quality of retrieved results by re-ordering them based on relevance.    |
-| **LLM**           | Gemini 2.5 Flash   | Generates the final, human-readable answer based on the retrieved context.           |
+| **LLM**           | Gemini 2.5 Flash       | Generates the final, human-readable answer based on the retrieved context.           |
 | **Orchestration** | Custom Workflow        | Manages the end-to-end flow from query to response.                                  |
 | **Backend**       | FastAPI                | Provides a robust, high-performance API for the system.                              |
 | **Frontend**      | Next.js 15 + Bun       | Delivers a modern, real-time chat interface for user interaction.                    |

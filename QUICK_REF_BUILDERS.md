@@ -171,12 +171,12 @@ python scripts/build_graph.py --clear --enhanced
 
 All models in `utils/model_config.py`:
 
-| Task           | Model                     | Where                                    |
-| -------------- | ------------------------- | ---------------------------------------- |
-| Graph Building | gemini-2.5-pro | `ModelConfig.get_graph_building_model()` |
+| Task           | Model            | Where                                    |
+| -------------- | ---------------- | ---------------------------------------- |
+| Graph Building | gemini-2.5-pro   | `ModelConfig.get_graph_building_model()` |
 | RAG Generation | gemini-2.5-flash | `ModelConfig.get_rag_generation_model()` |
-| Embeddings     | voyage-3-large            | `config.py`                              |
-| Reranking      | jina-reranker-v2          | `config.py`                              |
+| Embeddings     | voyage-3-large   | `config.py`                              |
+| Reranking      | jina-reranker-v2 | `config.py`                              |
 
 ## Quick Decision Guide
 
